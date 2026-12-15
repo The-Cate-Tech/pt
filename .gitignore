@@ -1,3 +1,6 @@
-# Phase 0 recon scratch (downloaded tarballs, extracted sources) and build logs
+# local scratch: recon downloads, build logs, upstream tarball cache, prepared source
 .phase0/
 logs/
+.cache/
+build/
+_build/

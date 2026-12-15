@@ -1,0 +1,299 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Dennis Godowsky <pt@the-cate-tech.invalid>
+Date: Mon, 14 Dec 2026 18:47:11 -0500
+Subject: [PATCH 3/5] Pt credits: About dialog, desktop comment and AppStream
+ metainfo
+
+Pt's own name, developer, website and issue tracker, with Christian Hergert kept
+in the copyright line and the developer list as upstream author. Metainfo gets
+Pt's description and a single 0.1.0 release; upstream's Ptyxis screenshots and
+release notes are removed (Pt screenshots come in Phase 5).
+
+Assisted-by: Claude (Anthropic)
+---
+ data/org.gnome.Ptyxis.desktop.in.in      |   2 +-
+ data/org.gnome.Ptyxis.metainfo.xml.in.in | 203 +++--------------------
+ src/ptyxis-application.c                 |  12 +-
+ 3 files changed, 29 insertions(+), 188 deletions(-)
+
+diff --git a/data/org.gnome.Ptyxis.desktop.in.in b/data/org.gnome.Ptyxis.desktop.in.in
+index 6c003fc..4778d3a 100644
+--- a/data/org.gnome.Ptyxis.desktop.in.in
++++ b/data/org.gnome.Ptyxis.desktop.in.in
+@@ -1,6 +1,6 @@
+ [Desktop Entry]
+ Name=@APP_NAME@
+-Comment=A container-oriented terminal for GNOME
++Comment=A container-oriented terminal with the Phosphor look
+ Exec=pt-term
+ # Translators: Do NOT translate or transliterate this text (this is an icon file name)!
+ Icon=@APP_ID@
+diff --git a/data/org.gnome.Ptyxis.metainfo.xml.in.in b/data/org.gnome.Ptyxis.metainfo.xml.in.in
+index e1420e5..09be4cc 100644
+--- a/data/org.gnome.Ptyxis.metainfo.xml.in.in
++++ b/data/org.gnome.Ptyxis.metainfo.xml.in.in
+@@ -4,207 +4,48 @@
+   <metadata_license>CC0-1.0</metadata_license>
+   <project_license>GPL-3.0-or-later</project_license>
+   <name>@APP_NAME@</name>
+-  <summary>Container-oriented terminal</summary>
++  <summary>Container-oriented terminal with the Phosphor look</summary>
+   <description>
+     <p>
+-      Ptyxis is a terminal for GNOME that focuses on ease-of-use in a
+-      world of containers.
++      Pt is a terminal for Linux that works well in a world of containers, with the
++      Phosphor suite's look. It is based on Ptyxis by Christian Hergert.
+     </p>
++    <p>Pt sends nothing over the network: no telemetry, no update checks, no downloads.</p>
+     <p>Features:</p>
+     <ul>
+-      <li>Remembers current container when opening a new tab with support for podman, toolbox, distrobox, and more</li>
++      <li>Remembers the current container when opening a new tab, with support for podman, toolbox, distrobox and more</li>
++      <li>Phosphor CRT, Modern and Synthwave palettes built in, plus user-installable palettes</li>
+       <li>Configurable keyboard shortcuts</li>
+-      <li>Modern interface which integrates the palette with the window styling</li>
+-      <li>User-installable color palettes</li>
+-      <li>Support for preferences profiles with container integration</li>
+-      <li>Integrated color palettes with light and dark support</li>
++      <li>Preference profiles with container integration</li>
+       <li>Tabbed interface with tab overviews</li>
+-      <li>Efficient foreground process tracking denoting sudo and SSH</li>
+-      <li>Support for transparent terminal backgrounds</li>
+-      <li>Separate process mode for terminal-based applications</li>
+-      <li>Support for pinned tabs and saved sessions</li>
+-      <li>Terminal tabs are run within separate cgroups</li>
++      <li>Foreground process tracking that shows when you are root or on a remote system</li>
++      <li>Transparent backgrounds, pinned tabs and saved sessions</li>
++      <li>Terminal tabs run in separate cgroups</li>
+       <li>Terminal inspector to help when writing terminal-based applications</li>
+     </ul>
+   </description>
+-  <project_group>GNOME</project_group>
+   <!-- developer_name tag deprecated with Appstream 1.0 -->
+-  <developer_name translatable="no">Christian Hergert</developer_name>
+-  <developer id="org.gnome">
+-    <name translatable="no">Christian Hergert</name>
++  <developer_name translatable="no">Dennis Godowsky</developer_name>
++  <developer id="io.github.the_cate_tech">
++    <name translatable="no">Dennis Godowsky</name>
+   </developer>
+-  <url type="homepage">https://gitlab.gnome.org/chergert/ptyxis</url>
+-  <url type="bugtracker">https://gitlab.gnome.org/chergert/ptyxis/issues</url>
+-  <url type="translate">https://gitlab.gnome.org/chergert/ptyxis/-/tree/main/po</url>
+-  <url type="vcs-browser">https://gitlab.gnome.org/chergert/ptyxis</url>
++  <url type="homepage">https://github.com/The-Cate-Tech/pt</url>
++  <url type="bugtracker">https://github.com/The-Cate-Tech/pt/issues</url>
++  <url type="vcs-browser">https://github.com/The-Cate-Tech/pt</url>
+ 
+-  <update_contact>chergert@gnome.org</update_contact>
+-  <translation type="gettext">ptyxis</translation>
++  <translation type="gettext">pt-term</translation>
+   <launchable type="desktop-id">@APP_ID@.desktop</launchable>
++  <provides>
++    <binary>pt-term</binary>
++  </provides>
+ 
+   <releases>
+-    <release version="47.13" date="2025-03-24">
++    <release version="0.1.0" date="2026-12-14">
+       <description>
+-        <p>This release contains bug fixes.</p>
+-        <ul>
+-          <li>Fix timeout when waiting for ptyxis-agent to start</li>
+-          <li>Improve shell detection which in turn improves safe-directory-inheritance for new tabs and --directory command line argument</li>
+-          <li>Respect gtk-decoration-layout</li>
+-          <li>Fix palette selection using keyboard</li>
+-        </ul>
++        <p>First Pt build: Ptyxis 47.13 with the Pt name, icon and Phosphor palettes. It behaves the same as Ptyxis 47.13.</p>
+       </description>
+     </release>
+-    <release version="47.12" date="2025-03-17">
+-      <description>
+-        <p>This release contains feature improvement backports.</p>
+-        <ul>
+-          <li>Dismiss fullscreen top bar when user types into terminal</li>
+-          <li>Fix dismissal of fullscreen top bar when there is pointer motion</li>
+-          <li>Improve ability to select text near edge of window</li>
+-        </ul>
+-      </description>
+-    </release>
+-    <release version="47.11" date="2025-03-17">
+-      <description>
+-        <p>This release contains various bug fixes and feature improvements.</p>
+-        <ul>
+-          <li>Use runtime version of VTE for $VTE_VERSION environment variable</li>
+-          <li>Reset RLIMIT_NOFILE to original value for shells spawned by ptyxis-agent</li>
+-          <li>Various fixes to animated fullscreen bar including when no mouse movement occurs</li>
+-          <li>Handle errors gracefully if we fail to create a directory or inotify monitor</li>
+-          <li>SIGWINCH child processes when we leave maximize or fullscreen state to improve cell size calculations</li>
+-          <li>Avoid terminal widget snapshots when closing a tab in an effort to avoid OpenGL/Vulkan GPU texture stalls</li>
+-          <li>Lower severity of log message about podman failures</li>
+-          <li>Add a UUID to the systemd unit spawned by Ptyxis</li>
+-          <li>Translation updates</li>
+-        </ul>
+-      </description>
+-    </release>
+-    <release version="47.10" date="2025-02-13"/>
+-    <release version="47.9" date="2025-02-13">
+-      <description>
+-        <p>This release contains various bug fixes and feature improvements.</p>
+-        <ul>
+-          <li>Fix "Move to New Window" action when right clicking on tabs where the window may get created without an application instance.</li>
+-          <li>Fullscreen button layout and style to match platform expectations.</li>
+-          <li>Fix exit code when activating a previous Ptyxis instance.</li>
+-          <li>Add support for Debian's x-terminal-emulator.</li>
+-        </ul>
+-      </description>
+-    </release>
+-    <release version="47.8" date="2025-01-28">
+-      <description>
+-        <p>This release contains various bug fixes and feature improvements.</p>
+-        <ul>
+-          <li>Support opening shell on a remote host when Nautilus requests a sftp:// based URI.</li>
+-          <li>Ensure previous window size is ignored when restore-window-size is disabled.</li>
+-        </ul>
+-      </description>
+-    </release>
+-    <release version="47.7" date="2025-01-17">
+-      <description>
+-        <p>This release contains various bug fixes and feature improvements.</p>
+-        <ul>
+-          <li>Fullscreen mode now hides the tabs and headerbar which can be revealed by moving your mouse to the top of the monitor</li>
+-          <li>Tracking changes to podman containers now uses less CPU and is more accurate</li>
+-          <li>Support for setting "CursorForeground" in palette definitions</li>
+-          <li>Set "$PWD" environment variable to improve spawning shells inside of symlinks</li>
+-          <li>A new High Contrast palette based on GNOME with stronger default text contrast</li>
+-        </ul>
+-      </description>
+-    </release>
+-    <release version="47.6" date="2024-12-05">
+-      <description>
+-        <p>This release contains various bug fixes.</p>
+-        <ul>
+-          <li>Many separate light/dark palettes have been merged so that they may switch between light/dark like the core palettes.</li>
+-          <li>A new GSetting has been added to allow controlling middle-mouse-click behavior.</li>
+-          <li>Use the minimum size request for the header bar to prevent --title from creating larger than necessary windows.</li>
+-          <li>Fix brightness of GNOME palette on dark mode to match palette index 7.</li>
+-          <li>Revert a workaround for reverse video cursor which caused some fg/bg issues in some terminal applications.</li>
+-          <li>Ensure all palettes specify Cursor color which makes the previous mitigation unnecessary.</li>
+-          <li>Allow the window to grow/shrink when dragging a tab out of the tab bar.</li>
+-          <li>Send SIGHUP before SIGKILL upon forcing a tab to quit so that shells like bash may save history.</li>
+-          <li>Mark mosh/mosh-client as "remote" processes.</li>
+-        </ul>
+-      </description>
+-    </release>
+-    <release version="47.5" date="2024-11-21">
+-      <description>
+-        <p>This release contains fixes to allow for even more tabs, ensure old processes are exited, discovery of systemd quadlets, and more.</p>
+-      </description>
+-    </release>
+-    <release version="47.4" date="2024-10-29">
+-      <description>
+-        <p>This release contains numerous fixes for distrobox containers. Additionally it fixes styling on Ubuntu-based systems which had distribution provided themes overriding the default terminal emulator styling. Raising the terminal tab in response to shell notifications has also been fixed.</p>
+-      </description>
+-    </release>
+-    <release version="47.3" date="2024-10-18"/>
+-    <release version="47.2" date="2024-10-04">
+-      <description>
+-        <p>Fix shortcuts with Fn-key usage along with translation and palette updates.</p>
+-      </description>
+-    </release>
+-    <release version="47.1" date="2024-09-24"/>
+-    <release version="47.0" date="2024-09-13"/>
+   </releases>
+ 
+-  <screenshots>
+-    <screenshot type="default">
+-      <image>https://gitlab.gnome.org/chergert/ptyxis/-/raw/main/data/screenshots/columns-and-rows.png</image>
+-      <caption>A column and row size indicator is displayed when resizing the window</caption>
+-    </screenshot>
+-
+-    <screenshot>
+-      <image>https://gitlab.gnome.org/chergert/ptyxis/-/raw/main/data/screenshots/containers-menu.png</image>
+-      <caption>Containers are automatically discovered and displayed</caption>
+-    </screenshot>
+-
+-    <screenshot>
+-      <image>https://gitlab.gnome.org/chergert/ptyxis/-/raw/main/data/screenshots/change-behavior.png</image>
+-      <caption>Many behaviors of the terminal may be tweaked to user preference</caption>
+-    </screenshot>
+-
+-    <screenshot>
+-      <image>https://gitlab.gnome.org/chergert/ptyxis/-/raw/main/data/screenshots/rename-tab.png </image>
+-      <caption>You may rename a tab by providing a prefix to the title</caption>
+-    </screenshot>
+-
+-    <screenshot>
+-      <image>https://gitlab.gnome.org/chergert/ptyxis/-/raw/main/data/screenshots/integrated-dark-mode.png</image>
+-      <caption>Palettes provide an integrated dark mode</caption>
+-    </screenshot>
+-
+-    <screenshot>
+-      <image>https://gitlab.gnome.org/chergert/ptyxis/-/raw/main/data/screenshots/tab-overview.png</image>
+-      <caption>You can see an overview of your tabs at any time</caption>
+-    </screenshot>
+-
+-    <screenshot>
+-      <image>https://gitlab.gnome.org/chergert/ptyxis/-/raw/main/data/screenshots/shortcut-editing.png</image>
+-      <caption>Many shortcuts may be remapped to user preference</caption>
+-    </screenshot>
+-
+-    <screenshot>
+-      <image>https://gitlab.gnome.org/chergert/ptyxis/-/raw/main/data/screenshots/palette-selector.png</image>
+-      <caption>Built-in color palettes provide both dark and light mode variants</caption>
+-    </screenshot>
+-
+-    <screenshot>
+-      <image>https://gitlab.gnome.org/chergert/ptyxis/-/raw/main/data/screenshots/edit-profile.png</image>
+-      <caption>Profiles allow for overriding a number of features such as default container</caption>
+-    </screenshot>
+-
+-    <screenshot>
+-      <image>https://gitlab.gnome.org/chergert/ptyxis/-/raw/main/data/screenshots/sudo-tracking.png</image>
+-      <caption>The terminal will remind you when you're root on the local system</caption>
+-    </screenshot>
+-
+-    <screenshot>
+-      <image>https://gitlab.gnome.org/chergert/ptyxis/-/raw/main/data/screenshots/ssh-tracking.png</image>
+-      <caption>The terminal will remind you when you're on a remote system</caption>
+-    </screenshot>
+-  </screenshots>
+-
+   <content_rating type="oars-1.1" />
+ </component>
+diff --git a/src/ptyxis-application.c b/src/ptyxis-application.c
+index a0fffd8..133417f 100644
+--- a/src/ptyxis-application.c
++++ b/src/ptyxis-application.c
+@@ -1272,8 +1272,8 @@ ptyxis_application_about (GSimpleAction *action,
+                           GVariant      *param,
+                           gpointer       user_data)
+ {
+-  static const char *developers[] = {"Christian Hergert", NULL};
+-  static const char *artists[] = {"Jakub Steiner", NULL};
++  static const char *developers[] = {"Dennis Godowsky (Pt)", "Christian Hergert (Ptyxis, upstream)", NULL};
++  static const char *artists[] = {"Dennis Godowsky", NULL};
+   PtyxisApplication *self = user_data;
+   GtkWindow *window = NULL;
+   g_autofree char *debug_info = NULL;
+@@ -1287,15 +1287,15 @@ ptyxis_application_about (GSimpleAction *action,
+                          "application-icon", PACKAGE_ICON_NAME,
+                          "application-name", ptyxis_app_name (),
+                          "artists", artists,
+-                         "copyright", "© 2023-2024 Christian Hergert, et al.",
++                         "copyright", "© 2026 Dennis Godowsky\nBased on Ptyxis, © 2023-2024 Christian Hergert, et al.",
+                          "debug-info", debug_info,
+-                         "developer-name", "Christian Hergert",
++                         "developer-name", "Dennis Godowsky",
+                          "developers", developers,
+-                         "issue-url", "https://gitlab.gnome.org/chergert/ptyxis/issues",
++                         "issue-url", "https://github.com/The-Cate-Tech/pt/issues",
+                          "license-type", GTK_LICENSE_GPL_3_0,
+                          "translator-credits", _("translator-credits"),
+                          "version", PACKAGE_VERSION,
+-                         "website", "https://gitlab.gnome.org/chergert/ptyxis",
++                         "website", "https://github.com/The-Cate-Tech/pt",
+                          NULL);
+ }
+ 

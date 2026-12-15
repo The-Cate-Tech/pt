@@ -1,0 +1,112 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Dennis Godowsky <pt@the-cate-tech.invalid>
+Date: Sun, 13 Dec 2026 18:34:57 -0500
+Subject: [PATCH 1/5] Pt identity: app ID, settings schema path, name and
+ version
+
+Default app ID becomes io.github.the_cate_tech.Pt (Devel: .Pt.Devel), with the
+matching GSettings path, and the user-visible name becomes Pt, version 0.1.0.
+Internal resource paths (/org/gnome/Ptyxis/...) and C symbols are left alone on
+purpose: they are not user-visible, and renaming them would make every upstream
+rebase conflict.
+
+Assisted-by: Claude (Anthropic)
+---
+ data/meson.build                 |  2 +-
+ meson.build                      | 18 +++++++++---------
+ src/ptyxis-preferences-window.ui |  2 +-
+ src/ptyxis-util.c                |  2 +-
+ 4 files changed, 12 insertions(+), 12 deletions(-)
+
+diff --git a/data/meson.build b/data/meson.build
+index daaafbc..1d77f28 100644
+--- a/data/meson.build
++++ b/data/meson.build
+@@ -3,7 +3,7 @@ if app_is_builder
+ elif app_is_generic
+   app_name = 'Terminal'
+ else
+-  app_name = 'Ptyxis'
++  app_name = 'Pt'
+ endif
+ 
+ desktop_config = configuration_data()
+diff --git a/meson.build b/meson.build
+index d9f1c75..242ddba 100644
+--- a/meson.build
++++ b/meson.build
+@@ -1,5 +1,5 @@
+-project('ptyxis', 'c',
+-          version: '47.13',
++project('pt-term', 'c',
++          version: '0.1.0',
+     meson_version: '>= 0.64.0',
+   default_options: [ 'warning_level=2', 'werror=false', 'c_std=gnu11', ],
+ )
+@@ -18,25 +18,25 @@ app_id = get_option('app-id')
+ 
+ if get_option('development')
+   if app_id == ''
+-    app_id = 'org.gnome.Ptyxis.Devel'
++    app_id = 'io.github.the_cate_tech.Pt.Devel'
+   endif
+   if app_schema_path == ''
+-    app_schema_path = '/org/gnome/Ptyxis/Devel/'
++    app_schema_path = '/io/github/the_cate_tech/Pt/Devel/'
+   endif
+ else
+   if app_id == ''
+-    app_id = 'org.gnome.Ptyxis'
++    app_id = 'io.github.the_cate_tech.Pt'
+   endif
+   if app_schema_path == ''
+-    app_schema_path = '/org/gnome/Ptyxis/'
++    app_schema_path = '/io/github/the_cate_tech/Pt/'
+   endif
+ endif
+ 
+ if app_schema_id == ''
+   if get_option('development')
+-    app_schema_id = 'org.gnome.Ptyxis.Devel'
++    app_schema_id = 'io.github.the_cate_tech.Pt.Devel'
+   else
+-    app_schema_id = 'org.gnome.Ptyxis'
++    app_schema_id = 'io.github.the_cate_tech.Pt'
+   endif
+ endif
+ 
+@@ -86,7 +86,7 @@ config_h.set_quoted('LOCALEDIR', get_option('prefix') / get_option('localedir'))
+ config_h.set_quoted('LIBEXECDIR', get_option('prefix') / get_option('libexecdir'))
+ config_h.set_quoted('PACKAGE_WEBSITE', 'https://gitlab.gnome.org/chergert/ptyxis')
+ config_h.set_quoted('PACKAGE_ICON_NAME', app_id)
+-config_h.set_quoted('PACKAGE_NAME', 'Ptyxis')
++config_h.set_quoted('PACKAGE_NAME', 'Pt')
+ config_h.set10('DEVELOPMENT_BUILD', get_option('development'))
+ config_h.set10('APP_IS_GENERIC', app_is_generic)
+ config_h.set10('APP_IS_BUILDER', app_is_builder)
+diff --git a/src/ptyxis-preferences-window.ui b/src/ptyxis-preferences-window.ui
+index f80a0ec..822a7d7 100644
+--- a/src/ptyxis-preferences-window.ui
++++ b/src/ptyxis-preferences-window.ui
+@@ -326,7 +326,7 @@
+             <child>
+               <object class="AdwSwitchRow" id="restore_session">
+                 <property name="title" translatable="yes">Restore Session</property>
+-                <property name="subtitle" translatable="yes">Attempt to restore previous tabs when Ptyxis starts</property>
++                <property name="subtitle" translatable="yes">Attempt to restore previous tabs when Pt starts</property>
+               </object>
+             </child>
+             <child>
+diff --git a/src/ptyxis-util.c b/src/ptyxis-util.c
+index 01b90be..6ce4d4c 100644
+--- a/src/ptyxis-util.c
++++ b/src/ptyxis-util.c
+@@ -307,7 +307,7 @@ ptyxis_app_name (void)
+ #elif APP_IS_GENERIC
+   return _("Terminal");
+ #else
+-  return _("Ptyxis");
++  return "Pt";
+ #endif
+ }
+ 

@@ -1,0 +1,44 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Dennis Godowsky <pt@the-cate-tech.invalid>
+Date: Mon, 14 Dec 2026 18:47:33 -0500
+Subject: [PATCH 5/5] Phosphor palettes: built in, Phosphor Modern by default
+
+Compiles the Phosphor CRT, Modern and Synthwave palettes into the app's
+resources (so every install has them) and makes Phosphor Modern the default
+palette for new profiles, matching the suite's default look. Colours come from the
+suite's theme tokens; CRT's bright black is lifted to #748a7d to meet WCAG AA.
+The palette files come from Pt's overlay/ (generator: art/make_palettes.py).
+
+Assisted-by: Claude (Anthropic)
+---
+ src/org.gnome.Ptyxis.gschema.xml.in | 2 +-
+ src/ptyxis.gresource.xml            | 3 +++
+ 2 files changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/src/org.gnome.Ptyxis.gschema.xml.in b/src/org.gnome.Ptyxis.gschema.xml.in
+index 42d7a27..1394161 100644
+--- a/src/org.gnome.Ptyxis.gschema.xml.in
++++ b/src/org.gnome.Ptyxis.gschema.xml.in
+@@ -310,7 +310,7 @@
+     </key>
+ 
+     <key name="palette" type="s">
+-      <default>'gnome'</default>
++      <default>'phosphor-modern'</default>
+       <summary>Palette</summary>
+       <description>The color palette to use for the profile, by name</description>
+     </key>
+diff --git a/src/ptyxis.gresource.xml b/src/ptyxis.gresource.xml
+index ea697c1..bad122f 100644
+--- a/src/ptyxis.gresource.xml
++++ b/src/ptyxis.gresource.xml
+@@ -32,6 +32,9 @@
+     <file>style.css</file>
+ 
+     <!-- Core palettes -->
++    <file>palettes/phosphor-crt.palette</file>
++    <file>palettes/phosphor-modern.palette</file>
++    <file>palettes/phosphor-synthwave.palette</file>
+     <file>palettes/campbell.palette</file>
+     <file>palettes/dracula.palette</file>
+     <file>palettes/gnome.palette</file>

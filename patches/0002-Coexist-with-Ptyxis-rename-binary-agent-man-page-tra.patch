@@ -1,0 +1,429 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Dennis Godowsky <pt@the-cate-tech.invalid>
+Date: Mon, 14 Dec 2026 18:46:54 -0500
+Subject: [PATCH 2/5] Coexist with Ptyxis: rename binary, agent, man page,
+ translations
+
+Ptyxis is the default terminal on Fedora and RHEL/Rocky, so Pt must install next
+to it without file conflicts. Renamed: /usr/bin/ptyxis -> pt-term,
+libexec/ptyxis-agent -> pt-term-agent (and the path the client uses to start it),
+ptyxis.1 -> pt-term.1, and the gettext domain ptyxis -> pt-term. Settings and
+state are already separate because they are keyed by the app ID.
+
+Assisted-by: Claude (Anthropic)
+---
+ agent/meson.build                   |   2 +-
+ agent/ptyxis-agent.c                |   4 +-
+ data/org.gnome.Ptyxis.desktop.in.in |  10 +--
+ data/org.gnome.Ptyxis.service.in    |   2 +-
+ man/meson.build                     |   2 +-
+ man/pt-term.1                       | 129 ++++++++++++++++++++++++++++
+ man/ptyxis.1                        | 127 ---------------------------
+ meson.build                         |   2 +-
+ po/meson.build                      |   2 +-
+ src/meson.build                     |   2 +-
+ src/ptyxis-client.c                 |   4 +-
+ 11 files changed, 144 insertions(+), 142 deletions(-)
+ create mode 100644 man/pt-term.1
+ delete mode 100644 man/ptyxis.1
+
+diff --git a/agent/meson.build b/agent/meson.build
+index 8b94c68..892a4c6 100644
+--- a/agent/meson.build
++++ b/agent/meson.build
+@@ -54,7 +54,7 @@ if libc_compat
+   ptyxis_agent_link_args += ['-Wl,--wrap=__libc_start_main']
+ endif
+ 
+-executable('ptyxis-agent', ptyxis_agent_sources + ptyxis_agent_ipc,
++executable('pt-term-agent', ptyxis_agent_sources + ptyxis_agent_ipc,
+          dependencies: ptyxis_agent_deps,
+               install: true,
+           install_dir: get_option('libexecdir'),
+diff --git a/agent/ptyxis-agent.c b/agent/ptyxis-agent.c
+index 3fac340..ee0171e 100644
+--- a/agent/ptyxis-agent.c
++++ b/agent/ptyxis-agent.c
+@@ -197,8 +197,8 @@ main (int   argc,
+     { NULL }
+   };
+ 
+-  g_set_prgname ("ptyxis-agent");
+-  g_set_application_name ("ptyxis-agent");
++  g_set_prgname ("pt-term-agent");
++  g_set_application_name ("pt-term-agent");
+ 
+   context = g_option_context_new ("- terminal container agent");
+   g_option_context_add_main_entries (context, entries, GETTEXT_PACKAGE);
+diff --git a/data/org.gnome.Ptyxis.desktop.in.in b/data/org.gnome.Ptyxis.desktop.in.in
+index fb46248..6c003fc 100644
+--- a/data/org.gnome.Ptyxis.desktop.in.in
++++ b/data/org.gnome.Ptyxis.desktop.in.in
+@@ -1,7 +1,7 @@
+ [Desktop Entry]
+ Name=@APP_NAME@
+ Comment=A container-oriented terminal for GNOME
+-Exec=ptyxis
++Exec=pt-term
+ # Translators: Do NOT translate or transliterate this text (this is an icon file name)!
+ Icon=@APP_ID@
+ DBusActivatable=true
+@@ -11,19 +11,19 @@ Type=Application
+ Categories=GNOME;GTK;System;TerminalEmulator;
+ GenericName=Terminal
+ # Translators: Search terms to find this application. Do NOT translate or localize the semicolons! The list MUST also end with a semicolon!
+-Keywords=terminal;prompt;ptyxis;shell;command;commandline;cmd;cli;container;podman;toolbox;distrobox;
++Keywords=terminal;prompt;pt;pt-term;phosphor;shell;command;commandline;cmd;cli;container;podman;toolbox;distrobox;
+ Actions=new-window;new-tab;preferences;
+ X-ExecArg=--
+ X-KDE-AuthorizeAction=shell_access
+ 
+ [Desktop Action new-window]
+ Name=New Window
+-Exec=ptyxis --new-window
++Exec=pt-term --new-window
+ 
+ [Desktop Action new-tab]
+ Name=New Tab
+-Exec=ptyxis --tab
++Exec=pt-term --tab
+ 
+ [Desktop Action preferences]
+ Name=Preferences
+-Exec=ptyxis --preferences
++Exec=pt-term --preferences
+diff --git a/data/org.gnome.Ptyxis.service.in b/data/org.gnome.Ptyxis.service.in
+index fec4646..95018cc 100644
+--- a/data/org.gnome.Ptyxis.service.in
++++ b/data/org.gnome.Ptyxis.service.in
+@@ -1,3 +1,3 @@
+ [D-BUS Service]
+ Name=@app_id@
+-Exec=@bindir@/ptyxis --gapplication-service
++Exec=@bindir@/pt-term --gapplication-service
+diff --git a/man/meson.build b/man/meson.build
+index 0a958ec..a3791dd 100644
+--- a/man/meson.build
++++ b/man/meson.build
+@@ -1 +1 @@
+-install_man('ptyxis.1')
++install_man('pt-term.1')
+diff --git a/man/pt-term.1 b/man/pt-term.1
+new file mode 100644
+index 0000000..d632498
+--- /dev/null
++++ b/man/pt-term.1
+@@ -0,0 +1,129 @@
++.\"                                      Hey, EMACS: -*- nroff -*-
++.\" First parameter, NAME, should be all caps
++.\" Second parameter, SECTION, should be 1-8, maybe w/ subsection
++.\" other parameters are allowed: see man(7), man(1)
++.TH PT-TERM 1 "09 July 2024"
++.\" Please adjust this date whenever revising the manpage.
++.\"
++.\" Some roff macros, for reference:
++.\" .nh        disable hyphenation
++.\" .hy        enable hyphenation
++.\" .ad l      left justify
++.\" .ad b      justify to both left and right margins
++.\" .nf        disable filling
++.\" .fi        enable filling
++.\" .br        insert line break
++.\" .sp <n>    insert n+1 empty lines
++.\" for manpage-specific macros, see man(7)
++.SH NAME
++pt-term \- Pt, a container-oriented terminal
++
++.SH SYNOPSIS
++.B pt-term
++.RI [OPTION]...
++[\-\- PROGRAM ARGUMENTS]
++.br
++
++.SH DESCRIPTION
++.B pt-term
++is a container-oriented, designed for the GNOME desktop.
++It provides tight integration with podman, toolbox, distrobox,
++and jhbuild to simplfy container-based development and system
++management.
++.br
++
++.TP
++.B \-\-version
++Show the version of the program.
++
++.TP
++.B \-\-preferences
++Show the preferences window.
++
++.TP
++.BR \-\-new\-window
++Open a new window in an existing instance of Pt. If Pt
++is not running, a new instance is started.
++
++May be combined with
++.B \-\-working\-directory
++and
++.B \-\-execute
++and
++.B \-\-title
++options.
++
++.TP
++.BR \-\-tab
++Open a new tab in the most-recently-used window of an existing
++Pt instance. If Pt is not running, a new instance is
++started.
++
++May be combined with
++.B \-\-working\-directory
++and
++.B \-\-execute
++and
++.B \-\-title
++options.
++
++.TP
++.BR \-x ", " \-\-execute
++Execute a custom command.
++
++This is similar to using
++.BR \-\-
++to provide the custom command except that the entire command
++line should be provided as a single argument.
++
++In general, you should use
++.BR \-\-
++instead of this option. This is primarily available to be
++similar to
++.BR "bash -c 'command'"
++
++May be combined with
++.B \-\-working\-directory
++and
++.B \-\-title
++options.
++
++.TP
++.BR \-d ", " \-\-working\-directory
++Set the current working directory for a new tab, window, or
++custom command.
++
++.TP
++.BR \-\-title=TITLE
++Sets the title for a new terminal page created with either
++\-\-tab or \-\-new-window.
++
++.TP
++.BR \-\-tab\-with\-profile=PROFILE
++Creates a new tab in an existing instance using the specified
++profile. The profile should be a
++.B UUID
++string which can be found in the profile editor of the
++preferences dialog.
++
++.TP
++.BR \-s ", " \-\-standalone
++Run a new instance of Pt, ignoring any instances already
++running.
++
++.TP
++.BR \-h ", " \-\-help
++Show a summary of options.
++
++.TP
++Other standard GNOME options not listed here are also supported.
++
++.SH SEE ALSO
++For further information, visit the website
++https://github.com/The-Cate-Tech/pt
++.PP
++Pt is based on Ptyxis by Christian Hergert: https://gitlab.gnome.org/chergert/ptyxis
++
++.SH BUGS
++Bug reports can be found and filed at
++https://github.com/The-Cate-Tech/pt/issues
+diff --git a/man/ptyxis.1 b/man/ptyxis.1
+deleted file mode 100644
+index 06649d8..0000000
+--- a/man/ptyxis.1
++++ /dev/null
+@@ -1,127 +0,0 @@
+-.\"                                      Hey, EMACS: -*- nroff -*-
+-.\" First parameter, NAME, should be all caps
+-.\" Second parameter, SECTION, should be 1-8, maybe w/ subsection
+-.\" other parameters are allowed: see man(7), man(1)
+-.TH Ptyxis 1 "09 July 2024"
+-.\" Please adjust this date whenever revising the manpage.
+-.\"
+-.\" Some roff macros, for reference:
+-.\" .nh        disable hyphenation
+-.\" .hy        enable hyphenation
+-.\" .ad l      left justify
+-.\" .ad b      justify to both left and right margins
+-.\" .nf        disable filling
+-.\" .fi        enable filling
+-.\" .br        insert line break
+-.\" .sp <n>    insert n+1 empty lines
+-.\" for manpage-specific macros, see man(7)
+-.SH NAME
+-ptyxis \- a container-oriented terminal
+-
+-.SH SYNOPSIS
+-.B ptyxis
+-.RI [OPTION]...
+-[\-\- PROGRAM ARGUMENTS]
+-.br
+-
+-.SH DESCRIPTION
+-.B ptyxis
+-is a container-oriented, designed for the GNOME desktop.
+-It provides tight integration with podman, toolbox, distrobox,
+-and jhbuild to simplfy container-based development and system
+-management.
+-.br
+-
+-.TP
+-.B \-\-version
+-Show the version of the program.
+-
+-.TP
+-.B \-\-preferences
+-Show the preferences window.
+-
+-.TP
+-.BR \-\-new\-window
+-Open a new window in an existing instance of Ptyxis. If Ptyxis
+-is not running, a new instance is started.
+-
+-May be combined with
+-.B \-\-working\-directory
+-and
+-.B \-\-execute
+-and
+-.B \-\-title
+-options.
+-
+-.TP
+-.BR \-\-tab
+-Open a new tab in the most-recently-used window of an existing
+-Ptyxis instance. If Ptyxis is not running, a new instance is
+-started.
+-
+-May be combined with
+-.B \-\-working\-directory
+-and
+-.B \-\-execute
+-and
+-.B \-\-title
+-options.
+-
+-.TP
+-.BR \-x ", " \-\-execute
+-Execute a custom command.
+-
+-This is similar to using
+-.BR \-\-
+-to provide the custom command except that the entire command
+-line should be provided as a single argument.
+-
+-In general, you should use
+-.BR \-\-
+-instead of this option. This is primarily available to be
+-similar to
+-.BR "bash -c 'command'"
+-
+-May be combined with
+-.B \-\-working\-directory
+-and
+-.B \-\-title
+-options.
+-
+-.TP
+-.BR \-d ", " \-\-working\-directory
+-Set the current working directory for a new tab, window, or
+-custom command.
+-
+-.TP
+-.BR \-\-title=TITLE
+-Sets the title for a new terminal page created with either
+-\-\-tab or \-\-new-window.
+-
+-.TP
+-.BR \-\-tab\-with\-profile=PROFILE
+-Creates a new tab in an existing instance using the specified
+-profile. The profile should be a
+-.B UUID
+-string which can be found in the profile editor of the
+-preferences dialog.
+-
+-.TP
+-.BR \-s ", " \-\-standalone
+-Run a new instance of Ptyxis, ignoring any instances already
+-running.
+-
+-.TP
+-.BR \-h ", " \-\-help
+-Show a summary of options.
+-
+-.TP
+-Other standard GNOME options not listed here are also supported.
+-
+-.SH SEE ALSO
+-For further information, visit the website
+-https://devsuite.app/ptyxis/
+-
+-.SH BUGS
+-Bug reports can be found and filed at
+-https://gitlab.gnome.org/chergert/ptyxis/issues
+diff --git a/meson.build b/meson.build
+index 242ddba..2539fee 100644
+--- a/meson.build
++++ b/meson.build
+@@ -80,7 +80,7 @@ config_h.set_quoted('APP_SCHEMA_PROFILE_ID', app_schema_profile_id)
+ config_h.set_quoted('APP_SCHEMA_SHORTCUTS_ID', app_schema_shortcuts_id)
+ config_h.set_quoted('APP_SCHEMA_SHORTCUTS_PATH', app_schema_shortcuts_path)
+ config_h.set_quoted('PACKAGE_VERSION', meson.project_version())
+-config_h.set_quoted('GETTEXT_PACKAGE', 'ptyxis')
++config_h.set_quoted('GETTEXT_PACKAGE', 'pt-term')
+ config_h.set_quoted('LOCALEDIR', get_option('prefix') / get_option('localedir'))
+ # LIBEXECDIR must be expanded in config.h
+ config_h.set_quoted('LIBEXECDIR', get_option('prefix') / get_option('libexecdir'))
+diff --git a/po/meson.build b/po/meson.build
+index 38376b4..cfbb9af 100644
+--- a/po/meson.build
++++ b/po/meson.build
+@@ -1 +1 @@
+-i18n.gettext('ptyxis', preset: 'glib')
++i18n.gettext('pt-term', preset: 'glib')
+diff --git a/src/meson.build b/src/meson.build
+index f17cf98..e7427a7 100644
+--- a/src/meson.build
++++ b/src/meson.build
+@@ -104,7 +104,7 @@ ptyxis_include_directories = [
+   include_directories('../agent'),
+ ]
+ 
+-executable('ptyxis', ptyxis_sources + ptyxis_agent_ipc,
++executable('pt-term', ptyxis_sources + ptyxis_agent_ipc,
+          dependencies: ptyxis_deps,
+               install: true,
+                c_args: ptyxis_c_args,
+diff --git a/src/ptyxis-client.c b/src/ptyxis-client.c
+index 433842d..c67467a 100644
+--- a/src/ptyxis-client.c
++++ b/src/ptyxis-client.c
+@@ -257,11 +257,11 @@ find_ptyxis_agent_path (gboolean in_sandbox)
+ 
+           if (g_key_file_load_from_data (key_file, contents, len, 0, NULL) &&
+               (str = g_key_file_get_string (key_file, "Instance", "app-path", NULL)))
+-            return g_build_filename (str, "libexec", "ptyxis-agent", NULL);
++            return g_build_filename (str, "libexec", "pt-term-agent", NULL);
+         }
+     }
+ 
+-  return g_build_filename (LIBEXECDIR, "ptyxis-agent", NULL);
++  return g_build_filename (LIBEXECDIR, "pt-term-agent", NULL);
+ }
+ 
+ static void

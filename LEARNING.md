@@ -29,3 +29,36 @@ program expected a VTE function that RHEL's build didn't have.
 **What could go wrong:** the 47 branch could stop receiving fixes. A distro could drop
 CRB or rename `-devel` packages. A build that passes says nothing about runtime, because
 upstream has only 2 tests.
+
+## Phase 1: rebrand and theme
+
+**What changed:** Pt now builds as its own app. It has its own name, icon and palettes,
+and it behaves exactly like Ptyxis 47.13. It builds and passes validation on all four
+distros, and it launched under a virtual display (`docs/screenshots/phase1-smoke-fedora.png`).
+
+**Why it's built this way:** Pt keeps upstream's code untouched and stores only its
+*differences* (`patches/`) plus brand-new files (`overlay/`). To move to a newer Ptyxis
+later, you re-apply five small patches instead of merging thousands of lines. This is
+how Fedora, Debian and Arch maintain their own changes to upstream software.
+
+**What to read to understand it:**
+- `ci/prepare-source.sh`: the whole recipe in about 30 lines (download, verify checksum,
+  extract, overlay, patch).
+- `patches/0002-*.patch`: a good first patch to read. Each change is a single line,
+  and the commit message explains why Pt must not install files with Ptyxis's names.
+- `ci/build-in-container.sh`: what "it works" means here. It runs a build, tests,
+  `desktop-file-validate`, `appstreamcli validate`, a schema check and file checks.
+
+**Ideas worth being able to explain in an interview:**
+- *Patch series versus fork:* why a small diff on a pinned base is cheaper to maintain.
+- *App ID as identity:* the reverse-DNS ID names the desktop file, icon, settings
+  schema, D-Bus name and config folder, which is why changing it later is painful.
+- *Icon theme lookup:* desktops pick an exact-size PNG before the scalable SVG, which
+  lets Pt show simpler art at 16 and 24 px.
+
+**What could go wrong:**
+- Upstream decides systemd is available just by finding the `systemd-run` binary. On a
+  system that has the binary but no systemd user session (containers, some minimal or
+  WSL setups), new tabs fail with "Failed to start transient scope unit" instead of
+  falling back to a plain spawn. The smoke test hit this. It's noted for Phase 3.
+- The repo URLs assume `github.com/The-Cate-Tech/pt`.

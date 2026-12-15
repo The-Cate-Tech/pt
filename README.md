@@ -1,0 +1,45 @@
+# Pt
+
+Pt is a container-aware terminal for Linux with the Phosphor look. It is based on
+[Ptyxis](https://gitlab.gnome.org/chergert/ptyxis) by Christian Hergert, and it runs on
+Rocky/RHEL 10, Fedora, Arch and Debian 13.
+
+- **No network activity of its own.** No telemetry, no update checks, no downloads.
+- **Installs next to Ptyxis.** The binary is `pt-term`, the app ID is
+  `io.github.the_cate_tech.Pt`, and its settings are kept separately.
+- **Phosphor palettes built in:** CRT, Modern (the default) and Synthwave. All three meet
+  WCAG AA contrast.
+
+Status: 0.1.0, Phase 1. It behaves exactly like Ptyxis 47.13, with Pt's name, icon and
+palettes. Pt-specific features (GPU strip, secret masking, local helper) come in later phases.
+
+## Build
+
+```
+ci/prepare-source.sh
+meson setup _build build/pt-term-0.1.0 --prefix=/usr
+ninja -C _build
+sudo meson install -C _build
+```
+
+Check every target distro in containers (needs podman):
+
+```
+ci/build-matrix.sh
+```
+
+## How the source is put together
+
+Pt is a patch series on a pinned upstream release, not a copy of the whole codebase.
+`ci/prepare-source.sh` downloads Ptyxis 47.13, checks its SHA-256, adds `overlay/` (new
+files) and applies `patches/` in order. See `ADR/` for why, and `LEARNING.md` for a
+plain-language walkthrough.
+
+## License
+
+GPL-3.0-or-later, inherited from Ptyxis. Upstream copyright notices are kept.
+
+## AI assistance
+
+Pt is built with help from Claude (Anthropic). Commits carry an `Assisted-by:` trailer.
+Every decision is recorded in `ADR/` and reviewed by the maintainer, Dennis Godowsky.
