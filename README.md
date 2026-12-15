@@ -10,6 +10,9 @@ Rocky/RHEL 10, Fedora, Arch and Debian 13.
 - **Phosphor palettes built in:** CRT, Modern (the default) and Synthwave. All three meet
   WCAG AA contrast.
 
+**How Pt differs from Ptyxis:** see [docs/DIFFERENCES.md](docs/DIFFERENCES.md), the
+honest list of what's different today, what's planned, and what stays the same on purpose.
+
 Status: 0.1.0, Phase 1. It behaves exactly like Ptyxis 47.13, with Pt's name, icon and
 palettes. Pt-specific features (GPU strip, secret masking, local helper) come in later phases.
 
