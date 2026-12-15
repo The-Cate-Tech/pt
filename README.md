@@ -29,6 +29,14 @@ ninja -C _build
 sudo meson install -C _build
 ```
 
+After the first install, reload the session bus, or log out and in. Until then, the app
+icon won't launch Pt; typing `pt-term` still works. Pt is D-Bus activated, and the bus
+only reads new service files when it starts or reloads:
+
+```
+busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus ReloadConfig
+```
+
 Check every target distro in containers (needs podman):
 
 ```

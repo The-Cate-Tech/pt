@@ -62,3 +62,13 @@ how Fedora, Debian and Arch maintain their own changes to upstream software.
   WSL setups), new tabs fail with "Failed to start transient scope unit" instead of
   falling back to a plain spawn. The smoke test hit this. It's noted for Phase 3.
 - The repo URLs assume `github.com/The-Cate-Tech/pt`.
+
+### Found on the first real desktop (2026-12-14)
+
+The Pt icon did nothing after a home-folder install, while `pt-term` typed in a terminal
+worked. Cause: the desktop file says `DBusActivatable=true`, so GNOME asks the session
+bus to start Pt instead of running the binary. The bus (dbus-broker on Rocky) only reads
+`~/.local/share/dbus-1/services/` when it starts or reloads, so it didn't know Pt yet.
+Fix: `busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus ReloadConfig`,
+or log out and in. Lesson: test the launch path the user takes (the icon), not just the
+binary. Phase 2's smoke test will launch through D-Bus.
