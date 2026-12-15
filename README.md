@@ -1,5 +1,9 @@
 # Pt
 
+**The reliability and security of Ptyxis, plus features that fill a real gap.**
+Every Pt feature must name the gap it fills. If it can't, it goes to `docs/IDEAS.md`,
+not into the code.
+
 Pt is a container-aware terminal for Linux with the Phosphor look. It is based on
 [Ptyxis](https://gitlab.gnome.org/chergert/ptyxis) by Christian Hergert, and it runs on
 Rocky/RHEL 10, Fedora, Arch and Debian 13.

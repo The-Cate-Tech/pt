@@ -1,5 +1,8 @@
 # How Pt differs from Ptyxis
 
+**Mission: the reliability and security of Ptyxis, plus features that fill a real gap.**
+Every Pt feature must name the gap it fills. If it can't, it goes to `IDEAS.md`, not the code.
+
 Pt is a fork of [Ptyxis](https://gitlab.gnome.org/chergert/ptyxis) by Christian Hergert,
 and it says so plainly. This page is the honest list: what's different today, what's
 planned, and what deliberately stays the same. Keep it current. Every release updates the
@@ -34,19 +37,19 @@ be *proof*: a CI test that fails the build if the app ever makes a network conne
 
 Each item is optional, sits behind a setting, and hides cleanly where it can't work.
 
-| Feature | Phase | Status |
-|---|---|---|
-| CI egress test that proves zero network activity | 3 | decided |
-| Paste protection (multi-line, control characters, `sudo`), with a preview | 3 | decided |
-| OSC 52 clipboard policy: write per profile, read off by default | 3 | decided |
-| Title sanitization against UI spoofing by program output | 3 | decided |
-| Hardening flags, sanitizer builds, SBOM, signed releases (hardware key) | 3 / 5 | decided |
-| Fallback when `systemd-run` exists but no user session answers | 3 | candidate (`IDEAS.md`) |
-| GPU status strip (NVIDIA via NVML at runtime, AMD via sysfs) | 4 | in v1 (ADR 0002) |
-| Secret-aware output: one-click masking, kept out of copy and saves | 4 | in v1 (ADR 0002) |
-| Local-only helper: explain an error or suggest a command, no cloud, never auto-runs | 4 | in v1 (ADR 0002) |
-| Command blocks: exit badges, copy last output, jump list | — | parked (`IDEAS.md`) |
-| Packages: Copr (Rocky/Fedora), AUR, Flathub, GitHub releases | 2 / 5 | decided (ADR 0004) |
+| Feature | The gap it fills | Phase | Status |
+|---|---|---|---|
+| CI egress test that proves zero network activity | other terminals ask you to trust they don't connect anywhere; Pt's build fails if it ever does | 3 | decided |
+| Paste protection (multi-line, control characters, `sudo`), with a preview | pasted text can run commands before you've seen it | 3 | decided |
+| OSC 52 clipboard policy: write per profile, read off by default | stops programs, including remote ones over SSH, from reading your clipboard | 3 | decided |
+| Title sanitization against UI spoofing by program output | program output can rewrite the window title to fake the UI | 3 | decided |
+| Hardening flags, sanitizer builds, SBOM, signed releases (hardware key) | lets anyone verify what they installed and how it was built | 3 / 5 | decided |
+| Fallback when `systemd-run` exists but no user session answers | tabs fail in containers and minimal setups instead of falling back | 3 | candidate (`IDEAS.md`) |
+| GPU status strip (NVIDIA via NVML at runtime, AMD via sysfs) | no mainstream terminal shows live GPU and VRAM status, which matters for local-LLM work | 4 | in v1 (ADR 0002) |
+| Secret-aware output: one-click masking, kept out of copy and saves | API keys and tokens show in plain view and get copied and saved with the rest of the output | 4 | in v1 (ADR 0002) |
+| Local-only helper: explain an error or suggest a command, no cloud, never auto-runs | other terminals' AI helpers send your output to a cloud service | 4 | in v1 (ADR 0002) |
+| Command blocks: exit badges, copy last output, jump list | — | — | parked (`IDEAS.md`) |
+| Packages: Copr (Rocky/Fedora), AUR, Flathub, GitHub releases | — | 2 / 5 | decided (ADR 0004) |
 
 ## Deliberately the same
 
