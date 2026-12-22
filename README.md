@@ -53,6 +53,9 @@ plain-language walkthrough.
 ## License
 
 GPL-3.0-or-later, inherited from Ptyxis. Upstream copyright notices are kept.
+Full text in [LICENSE](LICENSE); what's covered and how in [LICENSING.md](LICENSING.md);
+name and icon rules in [TRADEMARKS.md](TRADEMARKS.md). History: [CHANGELOG.md](CHANGELOG.md).
+Test plan: [TESTING.md](TESTING.md).
 
 ## AI assistance
 
