@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Build dist/Pt-<version>-x86_64.flatpak, one file that anyone can install.
+# Build dist/pt-<version>.flatpak, one file that anyone can install.
 # Needs flatpak, and flatpak-builder or org.flatpak.Builder. The GNOME runtime
 # comes from Flathub on the first run (about 1 GB).
 set -euo pipefail
@@ -13,6 +13,6 @@ flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/fl
 # changed, and would package the previous build again.
 "${B[@]}" --user --disable-cache --install-deps-from=flathub --force-clean --disable-rofiles-fuse \
   --state-dir="$W/state" --repo="$W/repo" "$W/build" "packaging/flatpak/$ID.yml"
-flatpak build-bundle "$W/repo" "dist/Pt-$V-x86_64.flatpak" "$ID" \
+flatpak build-bundle "$W/repo" "dist/pt-$V.flatpak" "$ID" \
   --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo
-ls -la "dist/Pt-$V-x86_64.flatpak"
+ls -la "dist/pt-$V.flatpak"

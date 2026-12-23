@@ -67,7 +67,7 @@ sudo dnf install ./pt-term-0.2.0-1.el10.x86_64.rpm
 **Flatpak**, any distro:
 
 ```
-flatpak install --user ./Pt-0.2.0-x86_64.flatpak
+flatpak install --user ./pt-0.2.0.flatpak
 ```
 
 A terminal has to start programs on your system, so this Flatpak asks for the permission

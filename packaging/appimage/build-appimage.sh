@@ -33,6 +33,8 @@ else
 fi
 
 echo "== pinned tools"
+# Kept without the .AppImage ending: phosphor-release collects every *.AppImage
+# it finds and would put the build tools in the release.
 grep -v '^#' "$PKG/tools.sha256" | while read -r sum name url; do
   [ -z "$sum" ] && continue
   [ -f "$TOOLS/$name" ] || curl -fsSL -o "$TOOLS/$name" "$url"
@@ -76,7 +78,7 @@ echo "== libraries (linuxdeploy) and launcher"
 # your fonts. Everything else is bundled. linuxdeploy's default exclude list also
 # skips fribidi and com_err, which a desktop can't be assumed to have: bundle them.
 install -m 755 "$PKG/AppRun" "$APPDIR/AppRun"
-"$TOOLS/linuxdeploy-x86_64.AppImage" --appdir "$APPDIR" \
+"$TOOLS/linuxdeploy" --appdir "$APPDIR" \
   -e "$APPDIR/usr/bin/pt-term" -e "$APPDIR/usr/libexec/pt-term-agent" \
   --library /usr/lib64/libfribidi.so.0 --library /usr/lib64/libcom_err.so.2 \
   --deploy-deps-only "$APPDIR/usr/lib/gio/modules" \
@@ -102,7 +104,7 @@ cp "$W/LICENSE" "$APPDIR/LICENSE" 2>/dev/null || cp "$SRC/COPYING" "$APPDIR/COPY
 echo "== AppImage"
 OUT="$W/dist/Pt-$VERSION-x86_64.AppImage"
 rm -f "$OUT" "$OUT.zsync"
-( cd "$W/dist" && ARCH=x86_64 "$TOOLS/appimagetool-x86_64.AppImage" --no-appstream \
+( cd "$W/dist" && ARCH=x86_64 "$TOOLS/appimagetool" --no-appstream \
     --runtime-file "$TOOLS/runtime-x86_64" \
     -u "gh-releases-zsync|The-Cate-Tech|pt|latest|Pt-*-x86_64.AppImage.zsync" \
     "$APPDIR" "$OUT" ) >$TMP/appimagetool.log 2>&1 || { tail -30 $TMP/appimagetool.log; exit 1; }

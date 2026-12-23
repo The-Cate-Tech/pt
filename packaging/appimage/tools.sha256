@@ -2,6 +2,6 @@
 # only, so the build refuses any download whose checksum differs from this list.
 # To update a tool: download it, review what changed, then replace its line here.
 # Recorded 2026-12-17.
-36afdc02a991409fc418c110ecc23b1d0e89b792b437551d64a165c585efb0a1  linuxdeploy-x86_64.AppImage  https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
-e8c1169c4af66c3184d7ee110713d4be04befe671fa358e2c1591ee840553b03  appimagetool-x86_64.AppImage  https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+36afdc02a991409fc418c110ecc23b1d0e89b792b437551d64a165c585efb0a1  linuxdeploy  https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+e8c1169c4af66c3184d7ee110713d4be04befe671fa358e2c1591ee840553b03  appimagetool  https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
 617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46  runtime-x86_64  https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64
