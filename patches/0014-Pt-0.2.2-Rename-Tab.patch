@@ -9,11 +9,12 @@ forgotten when the window closed.
 
 A name given to a tab takes the place of the automatic title and is saved with
 the session. Double click on a tab, Ctrl+Shift+R (can be changed), or the
-right-click menus of the tab and the terminal. Programs cannot change it. An
-empty name brings the automatic title back. --title works as before.
+right-click menus of the tab and the terminal. Programs cannot change it. "Clear
+Tab Name", or an
+empty name, brings the automatic title back. --title works as before.
 
 A double click on a tab used to maximize the window. It still does on the
-empty part of the bar.
+title bar.
 
 Assisted-by: Claude (Anthropic)
 ---
@@ -22,7 +23,7 @@ Assisted-by: Claude (Anthropic)
  po/POTFILES.in                           |  1 +
  src/meson.build                          |  1 +
  src/org.gnome.Ptyxis.gschema.xml.in      |  6 ++
- src/pt-rename.c                          | 82 ++++++++++++++++++++++++
+ src/pt-rename.c                          | 82 +++++++++++++++++++++++
  src/pt-rename.h                          | 30 +++++++++
  src/ptyxis-preferences-window.c          |  5 ++
  src/ptyxis-preferences-window.ui         |  6 ++
@@ -30,15 +31,15 @@ Assisted-by: Claude (Anthropic)
  src/ptyxis-shortcuts.defs                |  1 +
  src/ptyxis-tab.c                         | 33 +++++++++-
  src/ptyxis-tab.h                         |  3 +
- src/ptyxis-terminal.ui                   |  5 ++
- src/ptyxis-window.c                      | 54 +++++++++++++---
- src/ptyxis-window.ui                     | 13 +++-
- 16 files changed, 245 insertions(+), 14 deletions(-)
+ src/ptyxis-terminal.ui                   | 10 +++
+ src/ptyxis-window.c                      | 83 +++++++++++++++++++++---
+ src/ptyxis-window.ui                     | 18 ++++-
+ 16 files changed, 284 insertions(+), 14 deletions(-)
  create mode 100644 src/pt-rename.c
  create mode 100644 src/pt-rename.h
 
 diff --git a/data/org.gnome.Ptyxis.metainfo.xml.in.in b/data/org.gnome.Ptyxis.metainfo.xml.in.in
-index cf8f876..e345775 100644
+index cf8f876..ec0bbe6 100644
 --- a/data/org.gnome.Ptyxis.metainfo.xml.in.in
 +++ b/data/org.gnome.Ptyxis.metainfo.xml.in.in
 @@ -14,6 +14,7 @@
@@ -59,7 +60,7 @@ index cf8f876..e345775 100644
 +        <ul>
 +          <li>Rename a tab with a double click, Ctrl+Shift+R or the right-click menu</li>
 +          <li>The name stays when programs change the title, and comes back after closing Pt</li>
-+          <li>An empty name brings the automatic one back</li>
++          <li>"Clear Tab Name" in the same menu brings the automatic one back</li>
 +        </ul>
 +      </description>
 +    </release>
@@ -424,10 +425,10 @@ index 6e9480e..c6589a8 100644
  void                ptyxis_tab_set_title_prefix                   (PtyxisTab            *self,
                                                                     const char           *title_prefix);
 diff --git a/src/ptyxis-terminal.ui b/src/ptyxis-terminal.ui
-index dbc34dd..72e477b 100644
+index dbc34dd..5106f6f 100644
 --- a/src/ptyxis-terminal.ui
 +++ b/src/ptyxis-terminal.ui
-@@ -217,6 +217,11 @@
+@@ -217,6 +217,16 @@
          <attribute name="label" translatable="yes">Read-Only</attribute>
          <attribute name="action">win.tab.read-only</attribute>
        </item>
@@ -436,11 +437,16 @@ index dbc34dd..72e477b 100644
 +        <attribute name="label" translatable="yes">Rename Tab…</attribute>
 +        <attribute name="action">win.set-title</attribute>
 +      </item>
++      <item>
++        <attribute name="label" translatable="yes">Clear Tab Name</attribute>
++        <attribute name="action">win.clear-title</attribute>
++        <attribute name="hidden-when">action-disabled</attribute>
++      </item>
      </section>
      <section>
        <item>
 diff --git a/src/ptyxis-window.c b/src/ptyxis-window.c
-index 1ef8538..8c67110 100644
+index 1ef8538..d5abc83 100644
 --- a/src/ptyxis-window.c
 +++ b/src/ptyxis-window.c
 @@ -33,11 +33,11 @@
@@ -460,7 +466,7 @@ index 1ef8538..8c67110 100644
    return PTYXIS_TAB (child);
  }
  
-+/* Pt: a double click on a tab renames it. Elsewhere in the tab bar it still
++/* Pt: a double click on a tab renames it. On the title bar it still
 + * maximizes the window.
 + */
 +static void
@@ -494,7 +500,51 @@ index 1ef8538..8c67110 100644
  static void
  ptyxis_window_tab_bar_click_pressed_cb (PtyxisWindow    *self,
                                          guint            n_press,
-@@ -1142,7 +1173,6 @@ ptyxis_window_set_title_action (GtkWidget  *widget,
+@@ -327,6 +358,17 @@ ptyxis_window_tab_overview_notify_open_cb (PtyxisWindow   *self,
+   self->tab_overview_animating = TRUE;
+ }
+ 
++/* Pt: "Clear Tab Name" is only in the menus of a tab that has a name */
++static void
++ptyxis_window_update_clear_title (PtyxisWindow *self)
++{
++  PtyxisTab *active_tab = ptyxis_window_get_active_tab (self);
++
++  gtk_widget_action_set_enabled (GTK_WIDGET (self), "win.clear-title",
++                                 active_tab != NULL &&
++                                 ptyxis_tab_get_custom_title (active_tab)[0] != 0);
++}
++
+ static void
+ ptyxis_window_setup_menu_cb (PtyxisWindow *self,
+                              AdwTabPage   *page,
+@@ -338,6 +380,8 @@ ptyxis_window_setup_menu_cb (PtyxisWindow *self,
+ 
+   if (page != NULL)
+     adw_tab_view_set_selected_page (view, page);
++
++  ptyxis_window_update_clear_title (self);
+ }
+ 
+ static AdwTabView *
+@@ -1136,13 +1180,23 @@ ptyxis_window_shortcuts_notify_cb (PtyxisWindow    *self,
+   ptyxis_shortcuts_update_menu (shortcuts, self->tab_menu);
+ }
+ 
++static void
++ptyxis_window_clear_title_action (GtkWidget  *widget,
++                                  const char *action_name,
++                                  GVariant   *param)
++{
++  PtyxisTab *active_tab = ptyxis_window_get_active_tab (PTYXIS_WINDOW (widget));
++
++  if (active_tab != NULL)
++    ptyxis_tab_set_custom_title (active_tab, NULL);
++}
++
+ static void
+ ptyxis_window_set_title_action (GtkWidget  *widget,
+                                 const char *action_name,
                                  GVariant   *param)
  {
    PtyxisWindow *self = (PtyxisWindow *)widget;
@@ -502,7 +552,7 @@ index 1ef8538..8c67110 100644
    PtyxisTab *active_tab;
  
    g_assert (PTYXIS_IS_WINDOW (self));
-@@ -1150,13 +1180,7 @@ ptyxis_window_set_title_action (GtkWidget  *widget,
+@@ -1150,13 +1204,7 @@ ptyxis_window_set_title_action (GtkWidget  *widget,
    if (!(active_tab = ptyxis_window_get_active_tab (self)))
      return;
  
@@ -517,7 +567,26 @@ index 1ef8538..8c67110 100644
  }
  
  static void
-@@ -1898,6 +1922,18 @@ ptyxis_window_init (PtyxisWindow *self)
+@@ -1798,6 +1846,7 @@ ptyxis_window_class_init (PtyxisWindowClass *klass)
+   gtk_widget_class_install_action (widget_class, "page.next", NULL, ptyxis_window_page_next_action);
+   gtk_widget_class_install_action (widget_class, "page.previous", NULL, ptyxis_window_page_previous_action);
+   gtk_widget_class_install_action (widget_class, "win.set-title", NULL, ptyxis_window_set_title_action);
++  gtk_widget_class_install_action (widget_class, "win.clear-title", NULL, ptyxis_window_clear_title_action);
+   gtk_widget_class_install_action (widget_class, "win.search", NULL, ptyxis_window_search_action);
+   gtk_widget_class_install_action (widget_class, "win.undo-close-tab", NULL, ptyxis_window_undo_close_tab_action);
+   gtk_widget_class_install_action (widget_class, "my-computer", NULL, ptyxis_window_my_computer_action);
+@@ -1887,6 +1936,10 @@ ptyxis_window_init (PtyxisWindow *self)
+                              G_BINDING_SYNC_CREATE,
+                              bind_title_cb, NULL, NULL, NULL);
+ 
++  /* The title of the window follows the title of the active tab */
++  g_signal_connect (self, "notify::title", G_CALLBACK (ptyxis_window_update_clear_title), NULL);
++  ptyxis_window_update_clear_title (self);
++
+   click = GTK_GESTURE_CLICK (gtk_gesture_click_new ());
+   gtk_gesture_single_set_button (GTK_GESTURE_SINGLE (click), 2);
+   gtk_event_controller_set_propagation_phase (GTK_EVENT_CONTROLLER (click),
+@@ -1898,6 +1951,18 @@ ptyxis_window_init (PtyxisWindow *self)
                             G_CONNECT_SWAPPED);
    gtk_widget_add_controller (GTK_WIDGET (self->tab_bar),
                               GTK_EVENT_CONTROLLER (g_steal_pointer (&click)));
@@ -537,7 +606,7 @@ index 1ef8538..8c67110 100644
  
  PtyxisTab *
 diff --git a/src/ptyxis-window.ui b/src/ptyxis-window.ui
-index 76ceece..afd184f 100644
+index 76ceece..0c77d91 100644
 --- a/src/ptyxis-window.ui
 +++ b/src/ptyxis-window.ui
 @@ -184,6 +184,16 @@
@@ -557,7 +626,7 @@ index 76ceece..afd184f 100644
          <child>
            <object class="GtkShortcut">
              <binding name="trigger">
-@@ -571,7 +581,8 @@
+@@ -571,9 +581,15 @@
      </section>
      <section>
        <item>
@@ -566,4 +635,11 @@ index 76ceece..afd184f 100644
 +        <attribute name="label" translatable="yes">_Rename Tab…</attribute>
          <attribute name="action">win.set-title</attribute>
        </item>
++      <item>
++        <attribute name="label" translatable="yes">Clear Tab Name</attribute>
++        <attribute name="action">win.clear-title</attribute>
++        <attribute name="hidden-when">action-disabled</attribute>
++      </item>
      </section>
+     <section>
+       <item>

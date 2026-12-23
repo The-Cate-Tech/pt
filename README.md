@@ -24,8 +24,8 @@ By **Dennis Godowsky, a.k.a. Cate-Tech**.
 ## What Pt adds
 
 - **Rename Tab.** Double-click a tab, press Ctrl+Shift+R, or right-click. The name stays when
-  programs change the title and comes back after closing Pt. An empty name brings the
-  automatic one back. The shortcut can be changed in Preferences, Shortcuts.
+  programs change the title and comes back after closing Pt. "Clear Tab Name" in
+  the same menu brings the automatic one back. The shortcut can be changed in Preferences, Shortcuts.
 
 The rest is in Preferences, Behavior, in the group "Pt".
 

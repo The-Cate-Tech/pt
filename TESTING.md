@@ -72,7 +72,7 @@ icon and environment.
   `dnf upgrade` replaced `pt-term` 0.2.0 with `phosphor-terminal`; `dnf search phosphor` lists
   it with its sister apps; `dnf install pt-term` still finds it; settings are kept.
 - 0.2.2 (2026-12-23), under GNOME on Rocky 10.3: renaming by double click, shortcut and both
-  menus; Escape keeps the old name; an empty name goes back to automatic; programs cannot
+  menus; Escape keeps the old name; an empty name or "Clear Tab Name" goes back to automatic; programs cannot
   change it; it is back after closing and starting Pt; the close button does not rename.
 - **Not tested:** a real NVIDIA or AMD card, a real screen and mouse, SELinux enforcing, a
   complete RHEL desktop, KDE Plasma, Toolbox and Distrobox tabs, screen readers.
