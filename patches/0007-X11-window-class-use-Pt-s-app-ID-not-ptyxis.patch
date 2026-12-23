@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Dennis Godowsky <328848235+The-Cate-Tech@users.noreply.github.com>
 Date: Wed, 23 Dec 2026 04:34:54 -0500
-Subject: [PATCH 07/13] X11 window class: use Pt's app ID, not "ptyxis"
+Subject: [PATCH 07/14] X11 window class: use Pt's app ID, not "ptyxis"
 
 main.c set the program name to "ptyxis", which GTK uses as the X11 window
 class. X11 desktops match windows to desktop files by that class, so a Pt

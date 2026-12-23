@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.2 — 2026-12-23
+
+**Rename Tab:** give tabs names, to tell your projects apart.
+
+- Double-click a tab, press Ctrl+Shift+R, or use the right-click menu of the tab or the
+  terminal. The shortcut can be changed in Preferences, Shortcuts.
+- The name takes the place of the automatic title. Programs cannot change it, and it comes
+  back with your tabs after closing Pt. An empty name brings the automatic title back.
+- It replaces "Set Title", which only put text in front of the automatic title and forgot
+  it when the window closed.
+- A double click on a tab used to maximize the window. It still does on the empty part of
+  the tab bar.
+
 ## 0.2.1 — 2026-12-23
 
 Pt is now listed as **Phosphor Terminal**, so a search for "phosphor" shows it next to the

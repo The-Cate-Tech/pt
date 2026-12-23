@@ -1,3 +1,9 @@
+phosphor-terminal (0.2.2-1) unstable; urgency=medium
+
+  * Rename Tab. See CHANGELOG.md.
+
+ -- Dennis Godowsky <328848235+The-Cate-Tech@users.noreply.github.com>  Wed, 23 Dec 2026 16:00:00 -0500
+
 phosphor-terminal (0.2.1-1) unstable; urgency=medium
 
   * Package renamed from pt-term. The command is still pt-term.

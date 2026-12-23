@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Dennis Godowsky <328848235+The-Cate-Tech@users.noreply.github.com>
 Date: Wed, 23 Dec 2026 15:21:00 -0500
-Subject: [PATCH 13/13] Pt 0.2.1: listed as Phosphor Terminal
+Subject: [PATCH 13/14] Pt 0.2.1: listed as Phosphor Terminal
 
 The app grid, stores and the About dialog say "Phosphor Terminal", so that a
 search for "phosphor" shows every app of the suite together. The command, the

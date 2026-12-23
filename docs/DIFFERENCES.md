@@ -8,7 +8,7 @@ and it says so plainly. This page is the honest list: what's different today, wh
 planned, and what deliberately stays the same. Keep it current. Every release updates the
 "Today" table.
 
-## Today (Pt 0.2.1)
+## Today (Pt 0.2.2)
 
 0.1.0 behaved exactly like Ptyxis 47.13. 0.2.0 is the first version with features and
 fixes of its own.
@@ -16,6 +16,7 @@ fixes of its own.
 | Feature | The gap it fills | Where |
 |---|---|---|
 | Ask Before Pasting | pasted text can run before you have seen it, or hold characters that do not show | patch 0011, `src/pt-paste.c`, `src/pt-checks.c` |
+| Rename Tab | many projects open and every tab reads user@host; "Set Title" was only a prefix and was forgotten on closing | patch 0014, `src/pt-rename.c` |
 | Hide Secrets | keys and passwords in a terminal end up in screen shares, recordings and copies | patch 0011, `src/pt-secrets.c`, `src/pt-checks.c` |
 | GPU in Status Bar | a second window with `nvidia-smi` during local AI work | patch 0011, `src/pt-gpu.c` |
 | Folder names with `%`, `#`, `?` or `:` | Phosphor Files and Convert open Pt in any folder; Ptyxis 47.13 opens some of them elsewhere | patch 0009 |

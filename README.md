@@ -17,13 +17,17 @@ Rocky/RHEL 10, Fedora, Arch and Debian 13.
 **How Pt differs from Ptyxis:** see [docs/DIFFERENCES.md](docs/DIFFERENCES.md), the
 honest list of what's different today, what's planned, and what stays the same on purpose.
 
-Status: 0.2.1. GNOME is the desktop Pt is made for; KDE Plasma works but gets less testing.
+Status: 0.2.2. GNOME is the desktop Pt is made for; KDE Plasma works but gets less testing.
 
 By **Dennis Godowsky, a.k.a. Cate-Tech**.
 
 ## What Pt adds
 
-All of it is in Preferences, Behavior, in the group "Pt".
+- **Rename Tab.** Double-click a tab, press Ctrl+Shift+R, or right-click. The name stays when
+  programs change the title and comes back after closing Pt. An empty name brings the
+  automatic one back. The shortcut can be changed in Preferences, Shortcuts.
+
+The rest is in Preferences, Behavior, in the group "Pt".
 
 - **Ask Before Pasting** (on). Text with several lines, a line ending, control characters
   or hidden characters is shown first, so nothing runs before you have read it. One plain
@@ -79,7 +83,7 @@ glib-compile-schemas ~/.local/share/glib-2.0/schemas
 **Flatpak**, any distro:
 
 ```
-flatpak install --user ./pt-0.2.1.flatpak
+flatpak install --user ./pt-0.2.2.flatpak
 ```
 
 A terminal has to start programs on your system, so this Flatpak asks for the permission
@@ -91,7 +95,7 @@ package in a container.
 
 ## The AppImage
 
-`Pt-0.2.1-x86_64.AppImage` runs on any x86_64 distro
+`Pt-0.2.2-x86_64.AppImage` runs on any x86_64 distro
 with glibc 2.39 or newer: Rocky/RHEL 10, Fedora, Arch, Debian 13, Ubuntu 24.04 and later.
 It uses your system's graphics drivers, display libraries and fonts, which any graphical
 desktop has, and bundles everything else.

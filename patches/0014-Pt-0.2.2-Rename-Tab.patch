@@ -1,0 +1,569 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Dennis Godowsky <328848235+The-Cate-Tech@users.noreply.github.com>
+Date: Wed, 23 Dec 2026 15:49:45 -0500
+Subject: [PATCH 14/14] Pt 0.2.2: Rename Tab
+
+Gap: with many projects open, tabs show the same user@host. "Set Title" only
+put text in front of the automatic title, was found in one menu, and was
+forgotten when the window closed.
+
+A name given to a tab takes the place of the automatic title and is saved with
+the session. Double click on a tab, Ctrl+Shift+R (can be changed), or the
+right-click menus of the tab and the terminal. Programs cannot change it. An
+empty name brings the automatic title back. --title works as before.
+
+A double click on a tab used to maximize the window. It still does on the
+empty part of the bar.
+
+Assisted-by: Claude (Anthropic)
+---
+ data/org.gnome.Ptyxis.metainfo.xml.in.in | 11 ++++
+ meson.build                              |  2 +-
+ po/POTFILES.in                           |  1 +
+ src/meson.build                          |  1 +
+ src/org.gnome.Ptyxis.gschema.xml.in      |  6 ++
+ src/pt-rename.c                          | 82 ++++++++++++++++++++++++
+ src/pt-rename.h                          | 30 +++++++++
+ src/ptyxis-preferences-window.c          |  5 ++
+ src/ptyxis-preferences-window.ui         |  6 ++
+ src/ptyxis-session.c                     |  6 ++
+ src/ptyxis-shortcuts.defs                |  1 +
+ src/ptyxis-tab.c                         | 33 +++++++++-
+ src/ptyxis-tab.h                         |  3 +
+ src/ptyxis-terminal.ui                   |  5 ++
+ src/ptyxis-window.c                      | 54 +++++++++++++---
+ src/ptyxis-window.ui                     | 13 +++-
+ 16 files changed, 245 insertions(+), 14 deletions(-)
+ create mode 100644 src/pt-rename.c
+ create mode 100644 src/pt-rename.h
+
+diff --git a/data/org.gnome.Ptyxis.metainfo.xml.in.in b/data/org.gnome.Ptyxis.metainfo.xml.in.in
+index cf8f876..e345775 100644
+--- a/data/org.gnome.Ptyxis.metainfo.xml.in.in
++++ b/data/org.gnome.Ptyxis.metainfo.xml.in.in
+@@ -14,6 +14,7 @@
+     <p>Features:</p>
+     <ul>
+       <li>Remembers the current container when opening a new tab, with support for podman, toolbox, distrobox and more</li>
++      <li>Tabs you can name after your projects</li>
+       <li>Shows risky text before it is pasted</li>
+       <li>Covers passwords, keys and tokens it recognises while you share your screen</li>
+       <li>Phosphor CRT, Modern and Synthwave palettes built in, plus user-installable palettes</li>
+@@ -55,6 +56,16 @@
+   </branding>
+ 
+   <releases>
++    <release version="0.2.2" date="2026-12-23">
++      <description>
++        <p>Give your tabs names, to tell your projects apart.</p>
++        <ul>
++          <li>Rename a tab with a double click, Ctrl+Shift+R or the right-click menu</li>
++          <li>The name stays when programs change the title, and comes back after closing Pt</li>
++          <li>An empty name brings the automatic one back</li>
++        </ul>
++      </description>
++    </release>
+     <release version="0.2.1" date="2026-12-23">
+       <description>
+         <p>Pt is now listed as Phosphor Terminal, next to the other Phosphor apps.</p>
+diff --git a/meson.build b/meson.build
+index 2de8334..a4d29a6 100644
+--- a/meson.build
++++ b/meson.build
+@@ -1,5 +1,5 @@
+ project('pt-term', 'c',
+-          version: '0.2.1',
++          version: '0.2.2',
+     meson_version: '>= 0.64.0',
+   default_options: [ 'warning_level=2', 'werror=false', 'c_std=gnu11', ],
+ )
+diff --git a/po/POTFILES.in b/po/POTFILES.in
+index d1461af..2310c1b 100644
+--- a/po/POTFILES.in
++++ b/po/POTFILES.in
+@@ -15,6 +15,7 @@ src/main.c
+ src/org.gnome.Ptyxis.gschema.xml.in
+ src/pt-paste.c
+ src/pt-preferences-group.c
++src/pt-rename.c
+ src/pt-status-bar.c
+ src/ptyxis-application.c
+ src/ptyxis-close-dialog.c
+diff --git a/src/meson.build b/src/meson.build
+index 5653bbe..bec6430 100644
+--- a/src/meson.build
++++ b/src/meson.build
+@@ -38,6 +38,7 @@ ptyxis_sources = [
+   'pt-gpu.c',
+   'pt-paste.c',
+   'pt-preferences-group.c',
++  'pt-rename.c',
+   'pt-secrets.c',
+   'pt-status-bar.c',
+ ]
+diff --git a/src/org.gnome.Ptyxis.gschema.xml.in b/src/org.gnome.Ptyxis.gschema.xml.in
+index 6fe80da..6d55e97 100644
+--- a/src/org.gnome.Ptyxis.gschema.xml.in
++++ b/src/org.gnome.Ptyxis.gschema.xml.in
+@@ -504,6 +504,12 @@
+       <description>Shortcut to move the current tab to the right one position</description>
+     </key>
+ 
++    <key name="set-title" type="s">
++      <default>'&lt;ctrl&gt;&lt;shift&gt;r'</default>
++      <summary>Rename Tab</summary>
++      <description>Shortcut to give the current tab a name of its own</description>
++    </key>
++
+     <key name="detach-tab" type="s">
+       <default>''</default>
+       <summary>Move Tab to New Window</summary>
+diff --git a/src/pt-rename.c b/src/pt-rename.c
+new file mode 100644
+index 0000000..4bd9128
+--- /dev/null
++++ b/src/pt-rename.c
+@@ -0,0 +1,82 @@
++/* pt-rename.c
++ *
++ * Copyright 2026 Dennis Godowsky
++ *
++ * This program is free software: you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License as published by
++ * the Free Software Foundation, either version 3 of the License, or
++ * (at your option) any later version.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ * GNU General Public License for more details.
++ *
++ * You should have received a copy of the GNU General Public License
++ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
++ *
++ * SPDX-License-Identifier: GPL-3.0-or-later
++ */
++
++/* "Rename Tab": gives a tab a name of its own, for telling projects apart.
++ *
++ * The name takes the place of the title that programs and the shell set, and
++ * is kept with the saved session. An empty name brings the automatic one back.
++ */
++
++#include "config.h"
++
++#include <adwaita.h>
++#include <glib/gi18n.h>
++
++#include "pt-rename.h"
++
++static void
++response_cb (AdwAlertDialog *dialog,
++             const char     *response,
++             PtyxisTab      *tab)
++{
++  GtkWidget *entry = adw_alert_dialog_get_extra_child (dialog);
++  g_autofree char *name = NULL;
++
++  if (!g_str_equal (response, "rename"))
++    return;
++
++  name = g_strstrip (g_strdup (gtk_editable_get_text (GTK_EDITABLE (entry))));
++  ptyxis_tab_set_custom_title (tab, name);
++}
++
++void
++pt_rename_tab (PtyxisTab *tab,
++               GtkWidget *parent)
++{
++  AdwAlertDialog *dialog;
++  GtkWidget *entry;
++
++  g_return_if_fail (PTYXIS_IS_TAB (tab));
++
++  entry = gtk_entry_new ();
++  gtk_entry_set_max_length (GTK_ENTRY (entry), 100);
++  gtk_entry_set_placeholder_text (GTK_ENTRY (entry), _("Automatic"));
++  gtk_entry_set_activates_default (GTK_ENTRY (entry), TRUE);
++  gtk_editable_set_text (GTK_EDITABLE (entry), ptyxis_tab_get_custom_title (tab));
++  gtk_accessible_update_property (GTK_ACCESSIBLE (entry),
++                                  GTK_ACCESSIBLE_PROPERTY_LABEL, _("Tab name"),
++                                  -1);
++
++  dialog = ADW_ALERT_DIALOG (adw_alert_dialog_new (_("Rename Tab"),
++                                                   _("Leave it empty for the automatic name.")));
++  adw_alert_dialog_set_extra_child (dialog, entry);
++  adw_alert_dialog_add_responses (dialog,
++                                  "cancel", _("Cancel"),
++                                  "rename", _("Rename"),
++                                  NULL);
++  adw_alert_dialog_set_response_appearance (dialog, "rename", ADW_RESPONSE_SUGGESTED);
++  adw_alert_dialog_set_default_response (dialog, "rename");
++  adw_alert_dialog_set_close_response (dialog, "cancel");
++  adw_dialog_set_focus (ADW_DIALOG (dialog), entry);
++
++  g_signal_connect_object (dialog, "response", G_CALLBACK (response_cb), tab, 0);
++
++  adw_dialog_present (ADW_DIALOG (dialog), parent);
++}
+diff --git a/src/pt-rename.h b/src/pt-rename.h
+new file mode 100644
+index 0000000..e4391a6
+--- /dev/null
++++ b/src/pt-rename.h
+@@ -0,0 +1,30 @@
++/* pt-rename.h
++ *
++ * Copyright 2026 Dennis Godowsky
++ *
++ * This program is free software: you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License as published by
++ * the Free Software Foundation, either version 3 of the License, or
++ * (at your option) any later version.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ * GNU General Public License for more details.
++ *
++ * You should have received a copy of the GNU General Public License
++ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
++ *
++ * SPDX-License-Identifier: GPL-3.0-or-later
++ */
++
++#pragma once
++
++#include "ptyxis-tab.h"
++
++G_BEGIN_DECLS
++
++void pt_rename_tab (PtyxisTab *tab,
++                    GtkWidget *parent);
++
++G_END_DECLS
+diff --git a/src/ptyxis-preferences-window.c b/src/ptyxis-preferences-window.c
+index 5b5743e..0398160 100644
+--- a/src/ptyxis-preferences-window.c
++++ b/src/ptyxis-preferences-window.c
+@@ -90,6 +90,7 @@ struct _PtyxisPreferencesWindow
+   PtyxisShortcutRow    *shortcut_close_tab;
+   PtyxisShortcutRow    *shortcut_copy_clipboard;
+   PtyxisShortcutRow    *shortcut_detach_tab;
++  PtyxisShortcutRow    *shortcut_set_title;
+   PtyxisShortcutRow    *shortcut_focus_tab_10;
+   PtyxisShortcutRow    *shortcut_focus_tab_1;
+   PtyxisShortcutRow    *shortcut_focus_tab_2;
+@@ -894,6 +895,9 @@ ptyxis_preferences_window_constructed (GObject *object)
+   g_object_bind_property (shortcuts, "move-tab-right",
+                           self->shortcut_move_tab_right, "accelerator",
+                           G_BINDING_SYNC_CREATE | G_BINDING_BIDIRECTIONAL);
++  g_object_bind_property (shortcuts, "set-title",
++                          self->shortcut_set_title, "accelerator",
++                          G_BINDING_SYNC_CREATE | G_BINDING_BIDIRECTIONAL);
+   g_object_bind_property (shortcuts, "detach-tab",
+                           self->shortcut_detach_tab, "accelerator",
+                           G_BINDING_SYNC_CREATE | G_BINDING_BIDIRECTIONAL);
+@@ -1016,6 +1020,7 @@ ptyxis_preferences_window_class_init (PtyxisPreferencesWindowClass *klass)
+   gtk_widget_class_bind_template_child (widget_class, PtyxisPreferencesWindow, shortcut_close_tab);
+   gtk_widget_class_bind_template_child (widget_class, PtyxisPreferencesWindow, shortcut_copy_clipboard);
+   gtk_widget_class_bind_template_child (widget_class, PtyxisPreferencesWindow, shortcut_detach_tab);
++  gtk_widget_class_bind_template_child (widget_class, PtyxisPreferencesWindow, shortcut_set_title);
+   gtk_widget_class_bind_template_child (widget_class, PtyxisPreferencesWindow, shortcut_focus_tab_1);
+   gtk_widget_class_bind_template_child (widget_class, PtyxisPreferencesWindow, shortcut_focus_tab_10);
+   gtk_widget_class_bind_template_child (widget_class, PtyxisPreferencesWindow, shortcut_focus_tab_2);
+diff --git a/src/ptyxis-preferences-window.ui b/src/ptyxis-preferences-window.ui
+index 842b393..2ab10a1 100644
+--- a/src/ptyxis-preferences-window.ui
++++ b/src/ptyxis-preferences-window.ui
+@@ -754,6 +754,12 @@
+                 <property name="subtitle" translatable="yes">Move the tab one position to the right</property>
+               </object>
+             </child>
++            <child>
++              <object class="PtyxisShortcutRow" id="shortcut_set_title">
++                <property name="title" translatable="yes">Rename Tab</property>
++                <property name="subtitle" translatable="yes">Give the current tab a name of its own</property>
++              </object>
++            </child>
+             <child>
+               <object class="PtyxisShortcutRow" id="shortcut_detach_tab">
+                 <property name="title" translatable="yes">Move Tab to New Window</property>
+diff --git a/src/ptyxis-session.c b/src/ptyxis-session.c
+index 8887b2d..dffd2c7 100644
+--- a/src/ptyxis-session.c
++++ b/src/ptyxis-session.c
+@@ -129,6 +129,8 @@ ptyxis_session_save (PtyxisApplication *app)
+                   g_variant_builder_add_parsed (&builder, "{'active', <%b>}", is_active);
+                   if (!ptyxis_str_empty0 (window_title))
+                     g_variant_builder_add_parsed (&builder, "{'window-title', <%s>}", window_title);
++                  if (!ptyxis_str_empty0 (ptyxis_tab_get_custom_title (tab)))
++                    g_variant_builder_add_parsed (&builder, "{'custom-title', <%s>}", ptyxis_tab_get_custom_title (tab));
+                   if (!ptyxis_str_empty0 (cwd))
+                     g_variant_builder_add_parsed (&builder, "{'cwd', <%s>}", cwd);
+                   if (container_id != NULL &&
+@@ -206,6 +208,7 @@ ptyxis_session_restore (PtyxisApplication *app,
+           const char *container;
+           const char *cwd;
+           const char *window_title;
++          const char *custom_title;
+           PtyxisTab *the_tab;
+           guint32 zoom;
+           gboolean is_active;
+@@ -264,6 +267,9 @@ ptyxis_session_restore (PtyxisApplication *app,
+           if (window_title != NULL)
+             ptyxis_tab_set_initial_title (the_tab, window_title);
+ 
++          if (g_variant_lookup (tab, "custom-title", "&s", &custom_title))
++            ptyxis_tab_set_custom_title (the_tab, custom_title);
++
+           terminal = ptyxis_tab_get_terminal (the_tab);
+ 
+           if (!maximized)
+diff --git a/src/ptyxis-shortcuts.defs b/src/ptyxis-shortcuts.defs
+index 8e01e10..a48b9d7 100644
+--- a/src/ptyxis-shortcuts.defs
++++ b/src/ptyxis-shortcuts.defs
+@@ -27,6 +27,7 @@ PTYXIS_SHORTCUT_DEFINE(RESET_AND_CLEAR, "reset-and-clear")
+ PTYXIS_SHORTCUT_DEFINE(SEARCH, "search")
+ PTYXIS_SHORTCUT_DEFINE(SELECT_ALL, "select-all")
+ PTYXIS_SHORTCUT_DEFINE(SELECT_NONE, "select-none")
++PTYXIS_SHORTCUT_DEFINE(SET_TITLE, "set-title")
+ PTYXIS_SHORTCUT_DEFINE(TAB_OVERVIEW, "tab-overview")
+ PTYXIS_SHORTCUT_DEFINE(TOGGLE_FULLSCREEN, "toggle-fullscreen")
+ PTYXIS_SHORTCUT_DEFINE(UNDO_CLOSE_TAB, "undo-close-tab")
+diff --git a/src/ptyxis-tab.c b/src/ptyxis-tab.c
+index e9f1078..b422398 100644
+--- a/src/ptyxis-tab.c
++++ b/src/ptyxis-tab.c
+@@ -57,6 +57,7 @@ struct _PtyxisTab
+   PtyxisProfile           *profile;
+   PtyxisIpcProcess        *process;
+   char                    *title_prefix;
++  char                    *custom_title;
+   PtyxisTabMonitor        *monitor;
+   char                    *uuid;
+   PtyxisIpcContainer      *container_at_creation;
+@@ -969,6 +970,7 @@ ptyxis_tab_dispose (GObject *object)
+   g_clear_pointer (&self->initial_working_directory_uri, g_free);
+   g_clear_pointer (&self->previous_working_directory_uri, g_free);
+   g_clear_pointer (&self->title_prefix, g_free);
++  g_clear_pointer (&self->custom_title, g_free);
+   g_clear_pointer (&self->initial_title, g_free);
+   g_clear_pointer (&self->command, g_strfreev);
+   g_clear_pointer (&self->command_line, g_free);
+@@ -1303,6 +1305,28 @@ ptyxis_tab_set_title_prefix (PtyxisTab *self,
+     }
+ }
+ 
++/* The name given with "Rename Tab", or "" */
++const char *
++ptyxis_tab_get_custom_title (PtyxisTab *self)
++{
++  g_return_val_if_fail (PTYXIS_IS_TAB (self), NULL);
++
++  return self->custom_title ? self->custom_title : "";
++}
++
++void
++ptyxis_tab_set_custom_title (PtyxisTab  *self,
++                             const char *custom_title)
++{
++  g_return_if_fail (PTYXIS_IS_TAB (self));
++
++  if (ptyxis_str_empty0 (custom_title))
++    custom_title = NULL;
++
++  if (g_set_str (&self->custom_title, custom_title))
++    g_object_notify_by_pspec (G_OBJECT (self), properties[PROP_TITLE]);
++}
++
+ /* Programs choose this text, including ones on remote machines and files shown
+  * with cat. Drop control characters and the invisible Unicode characters that
+  * can reverse or hide part of a title, and keep it to a sane length, so it
+@@ -1341,13 +1365,15 @@ ptyxis_tab_dup_title (PtyxisTab *self)
+ 
+   g_return_val_if_fail (PTYXIS_IS_TAB (self), NULL);
+ 
+-  gstr = g_string_new (self->title_prefix);
++  gstr = g_string_new (self->custom_title ? NULL : self->title_prefix);
+ 
+   G_GNUC_BEGIN_IGNORE_DEPRECATIONS
+   window_title = vte_terminal_get_window_title (VTE_TERMINAL (self->terminal));
+   G_GNUC_END_IGNORE_DEPRECATIONS
+ 
+-  if (window_title && window_title[0])
++  if (self->custom_title != NULL)
++    g_string_append (gstr, self->custom_title);
++  else if (window_title && window_title[0])
+     pt_append_untrusted_title (gstr, window_title);
+   else if (self->command != NULL && self->command[0] != NULL)
+     g_string_append (gstr, self->command[0]);
+@@ -1360,7 +1386,8 @@ ptyxis_tab_dup_title (PtyxisTab *self)
+     g_string_append_printf (gstr, " (%s)", _("Exited"));
+   else if (self->state == PTYXIS_TAB_STATE_FAILED)
+     g_string_append_printf (gstr, " (%s)", _("Failed"));
+-  else if (self->has_foreground_process &&
++  else if (self->custom_title == NULL &&
++           self->has_foreground_process &&
+            !ptyxis_str_empty0 (self->command_line) &&
+            !ptyxis_str_empty0 (self->program_name) &&
+            !ptyxis_is_shell (self->program_name))
+diff --git a/src/ptyxis-tab.h b/src/ptyxis-tab.h
+index 6e9480e..c6589a8 100644
+--- a/src/ptyxis-tab.h
++++ b/src/ptyxis-tab.h
+@@ -71,6 +71,9 @@ void                ptyxis_tab_set_command                        (PtyxisTab
+                                                                    const char * const   *command);
+ char               *ptyxis_tab_dup_subtitle                       (PtyxisTab            *self);
+ char               *ptyxis_tab_dup_title                          (PtyxisTab            *self);
++const char         *ptyxis_tab_get_custom_title                   (PtyxisTab            *self);
++void                ptyxis_tab_set_custom_title                   (PtyxisTab            *self,
++                                                                   const char           *custom_title);
+ const char         *ptyxis_tab_get_title_prefix                   (PtyxisTab            *self);
+ void                ptyxis_tab_set_title_prefix                   (PtyxisTab            *self,
+                                                                    const char           *title_prefix);
+diff --git a/src/ptyxis-terminal.ui b/src/ptyxis-terminal.ui
+index dbc34dd..72e477b 100644
+--- a/src/ptyxis-terminal.ui
++++ b/src/ptyxis-terminal.ui
+@@ -217,6 +217,11 @@
+         <attribute name="label" translatable="yes">Read-Only</attribute>
+         <attribute name="action">win.tab.read-only</attribute>
+       </item>
++      <item>
++        <attribute name="id">set-title</attribute>
++        <attribute name="label" translatable="yes">Rename Tab…</attribute>
++        <attribute name="action">win.set-title</attribute>
++      </item>
+     </section>
+     <section>
+       <item>
+diff --git a/src/ptyxis-window.c b/src/ptyxis-window.c
+index 1ef8538..8c67110 100644
+--- a/src/ptyxis-window.c
++++ b/src/ptyxis-window.c
+@@ -33,11 +33,11 @@
+ #include "ptyxis-tab-monitor.h"
+ #include "ptyxis-tab-private.h"
+ #include "ptyxis-theme-selector.h"
+-#include "ptyxis-title-dialog.h"
+ #include "ptyxis-util.h"
+ #include "ptyxis-window.h"
+ #include "ptyxis-window-dressing.h"
+ 
++#include "pt-rename.h"
+ #include "pt-status-bar.h"
+ 
+ struct _PtyxisWindow
+@@ -227,6 +227,37 @@ ptyxis_window_get_tab_at_tab_bar_point (PtyxisWindow     *self,
+   return PTYXIS_TAB (child);
+ }
+ 
++/* Pt: a double click on a tab renames it. Elsewhere in the tab bar it still
++ * maximizes the window.
++ */
++static void
++ptyxis_window_tab_bar_double_click_cb (PtyxisWindow    *self,
++                                       int              n_press,
++                                       double           x,
++                                       double           y,
++                                       GtkGestureClick *click)
++{
++  PtyxisTab *tab;
++  GtkWidget *pick;
++
++  g_assert (PTYXIS_IS_WINDOW (self));
++
++  if (n_press != 2)
++    return;
++
++  pick = gtk_widget_pick (GTK_WIDGET (self->tab_bar), x, y, GTK_PICK_DEFAULT);
++
++  /* Not the close button */
++  if (pick == NULL || gtk_widget_get_ancestor (pick, GTK_TYPE_BUTTON))
++    return;
++
++  if ((tab = ptyxis_window_get_tab_at_tab_bar_point (self, &GRAPHENE_POINT_INIT (x, y))))
++    {
++      gtk_gesture_set_state (GTK_GESTURE (click), GTK_EVENT_SEQUENCE_CLAIMED);
++      pt_rename_tab (tab, GTK_WIDGET (self));
++    }
++}
++
+ static void
+ ptyxis_window_tab_bar_click_pressed_cb (PtyxisWindow    *self,
+                                         guint            n_press,
+@@ -1142,7 +1173,6 @@ ptyxis_window_set_title_action (GtkWidget  *widget,
+                                 GVariant   *param)
+ {
+   PtyxisWindow *self = (PtyxisWindow *)widget;
+-  AdwDialog *dialog;
+   PtyxisTab *active_tab;
+ 
+   g_assert (PTYXIS_IS_WINDOW (self));
+@@ -1150,13 +1180,7 @@ ptyxis_window_set_title_action (GtkWidget  *widget,
+   if (!(active_tab = ptyxis_window_get_active_tab (self)))
+     return;
+ 
+-  dialog = g_object_new (PTYXIS_TYPE_TITLE_DIALOG,
+-                         "tab", active_tab,
+-                         "title", _("Set Title"),
+-                         NULL);
+-
+-  adw_dialog_set_presentation_mode (dialog, ADW_DIALOG_FLOATING);
+-  adw_dialog_present (ADW_DIALOG (dialog), GTK_WIDGET (self));
++  pt_rename_tab (active_tab, GTK_WIDGET (self));
+ }
+ 
+ static void
+@@ -1898,6 +1922,18 @@ ptyxis_window_init (PtyxisWindow *self)
+                            G_CONNECT_SWAPPED);
+   gtk_widget_add_controller (GTK_WIDGET (self->tab_bar),
+                              GTK_EVENT_CONTROLLER (g_steal_pointer (&click)));
++
++  click = GTK_GESTURE_CLICK (gtk_gesture_click_new ());
++  gtk_gesture_single_set_button (GTK_GESTURE_SINGLE (click), GDK_BUTTON_PRIMARY);
++  gtk_event_controller_set_propagation_phase (GTK_EVENT_CONTROLLER (click),
++                                              GTK_PHASE_CAPTURE);
++  g_signal_connect_object (click,
++                           "pressed",
++                           G_CALLBACK (ptyxis_window_tab_bar_double_click_cb),
++                           self,
++                           G_CONNECT_SWAPPED);
++  gtk_widget_add_controller (GTK_WIDGET (self->tab_bar),
++                             GTK_EVENT_CONTROLLER (g_steal_pointer (&click)));
+ }
+ 
+ PtyxisTab *
+diff --git a/src/ptyxis-window.ui b/src/ptyxis-window.ui
+index 76ceece..afd184f 100644
+--- a/src/ptyxis-window.ui
++++ b/src/ptyxis-window.ui
+@@ -184,6 +184,16 @@
+             <property name="action">action(page.move-right)</property>
+           </object>
+         </child>
++        <child>
++          <object class="GtkShortcut">
++            <binding name="trigger">
++              <lookup name="set-title" type="PtyxisShortcuts">
++                <lookup name="shortcuts">PtyxisWindow</lookup>
++              </lookup>
++            </binding>
++            <property name="action">action(win.set-title)</property>
++          </object>
++        </child>
+         <child>
+           <object class="GtkShortcut">
+             <binding name="trigger">
+@@ -571,7 +581,8 @@
+     </section>
+     <section>
+       <item>
+-        <attribute name="label" translatable="yes">Set Title</attribute>
++        <attribute name="id">set-title</attribute>
++        <attribute name="label" translatable="yes">_Rename Tab…</attribute>
+         <attribute name="action">win.set-title</attribute>
+       </item>
+     </section>

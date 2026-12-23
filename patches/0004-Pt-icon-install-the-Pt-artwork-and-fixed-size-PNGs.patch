@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Dennis Godowsky <328848235+The-Cate-Tech@users.noreply.github.com>
 Date: Wed, 23 Dec 2026 04:34:54 -0500
-Subject: [PATCH 04/13] Pt icon: install the Pt artwork and fixed-size PNGs
+Subject: [PATCH 04/14] Pt icon: install the Pt artwork and fixed-size PNGs
 
 Uses the Pt icon (a green-phosphor CRT reading "Pt >_") for the scalable and
 symbolic icons, and installs PNGs at 16-512 px into hicolor so desktops that

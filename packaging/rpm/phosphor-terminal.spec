@@ -2,7 +2,7 @@
 %global appid io.github.the_cate_tech.Pt
 
 Name:           phosphor-terminal
-Version:        0.2.1
+Version:        0.2.2
 Release:        1%{?dist}
 Summary:        Phosphor Terminal (Pt): run commands and containers
 
@@ -67,6 +67,9 @@ Christian Hergert. The two can be installed side by side.
 %{_mandir}/man1/pt-term.1*
 
 %changelog
+* Wed Dec 23 2026 Dennis Godowsky <328848235+The-Cate-Tech@users.noreply.github.com> - 0.2.2-1
+- Rename Tab: double click, Ctrl+Shift+R or the right-click menu.
+
 * Wed Dec 23 2026 Dennis Godowsky <328848235+The-Cate-Tech@users.noreply.github.com> - 0.2.1-1
 - Package renamed from pt-term to phosphor-terminal, so that it is listed with
   the other Phosphor apps. The command is still pt-term.

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Maintainer: Dennis Godowsky (Cate-Tech)
 pkgname=phosphor-terminal
-pkgver=0.2.1
+pkgver=0.2.2
 pkgrel=1
 pkgdesc="Phosphor Terminal (Pt): container-oriented terminal, based on Ptyxis"
 arch=('x86_64')

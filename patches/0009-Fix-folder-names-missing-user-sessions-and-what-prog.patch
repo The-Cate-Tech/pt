@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Dennis Godowsky <328848235+The-Cate-Tech@users.noreply.github.com>
 Date: Wed, 23 Dec 2026 04:34:55 -0500
-Subject: [PATCH 09/13] Fix folder names, missing user sessions, and what
+Subject: [PATCH 09/14] Fix folder names, missing user sessions, and what
  programs can put in titles
 
 - --working-directory escapes the path. A folder called "50% done" or
