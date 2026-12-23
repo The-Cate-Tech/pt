@@ -1,4 +1,4 @@
-# Pt
+# Phosphor Terminal (Pt)
 
 **The reliability and security of Ptyxis, plus features that fill a real gap.**
 Every Pt feature must name the gap it fills. If it can't, it goes to `docs/IDEAS.md`,
@@ -17,7 +17,7 @@ Rocky/RHEL 10, Fedora, Arch and Debian 13.
 **How Pt differs from Ptyxis:** see [docs/DIFFERENCES.md](docs/DIFFERENCES.md), the
 honest list of what's different today, what's planned, and what stays the same on purpose.
 
-Status: 0.2.0. GNOME is the desktop Pt is made for; KDE Plasma works but gets less testing.
+Status: 0.2.1. GNOME is the desktop Pt is made for; KDE Plasma works but gets less testing.
 
 By **Dennis Godowsky, a.k.a. Cate-Tech**.
 
@@ -57,17 +57,29 @@ sha256sum -c --ignore-missing SHA256SUMS
 
 Use one of these, not several at once: they share the same app ID.
 
-**Rocky/RHEL 10** (updates come with the package manager once Pt is in the Phosphor
-package repository):
+**Rocky, Alma, RHEL 10 and Fedora**, with updates, from the
+[Phosphor package repository](https://the-cate-tech.github.io/phosphor-packages):
 
 ```
-sudo dnf install ./pt-term-0.2.0-1.el10.x86_64.rpm
+sudo dnf install https://the-cate-tech.github.io/phosphor-packages/phosphor-repo.rpm
+sudo dnf install phosphor-terminal
+```
+
+The package was called `pt-term` until 0.2.0. `sudo dnf upgrade` replaces it by itself.
+The command is still `pt-term`.
+
+If you once built Pt into your home folder (`~/.local`), remove that copy first. Its old
+settings file would be used in place of the new one, and Pt would not start:
+
+```
+ninja -C _build uninstall
+glib-compile-schemas ~/.local/share/glib-2.0/schemas
 ```
 
 **Flatpak**, any distro:
 
 ```
-flatpak install --user ./pt-0.2.0.flatpak
+flatpak install --user ./pt-0.2.1.flatpak
 ```
 
 A terminal has to start programs on your system, so this Flatpak asks for the permission
@@ -79,7 +91,7 @@ package in a container.
 
 ## The AppImage
 
-`Pt-0.2.0-x86_64.AppImage` runs on any x86_64 distro
+`Pt-0.2.1-x86_64.AppImage` runs on any x86_64 distro
 with glibc 2.39 or newer: Rocky/RHEL 10, Fedora, Arch, Debian 13, Ubuntu 24.04 and later.
 It uses your system's graphics drivers, display libraries and fonts, which any graphical
 desktop has, and bundles everything else.
@@ -102,7 +114,7 @@ cd /tmp && ~/Applications/Pt.AppImage --appimage-extract 'usr/share/icons/*' >/d
 cp -r /tmp/squashfs-root/usr/share/icons/hicolor ~/.local/share/icons/ && rm -rf /tmp/squashfs-root
 cat > ~/.local/share/applications/io.github.the_cate_tech.Pt.desktop <<EOF
 [Desktop Entry]
-Name=Pt
+Name=Phosphor Terminal
 Comment=A container-oriented terminal with the Phosphor look
 Exec=$HOME/Applications/Pt.AppImage
 Icon=io.github.the_cate_tech.Pt

@@ -1,0 +1,142 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Dennis Godowsky <328848235+The-Cate-Tech@users.noreply.github.com>
+Date: Wed, 23 Dec 2026 15:21:00 -0500
+Subject: [PATCH 13/13] Pt 0.2.1: listed as Phosphor Terminal
+
+The app grid, stores and the About dialog say "Phosphor Terminal", so that a
+search for "phosphor" shows every app of the suite together. The command, the
+app ID, the settings and the name in the window stay as they were.
+
+The store listing also gets its pictures, colours and a shorter summary.
+
+Assisted-by: Claude (Anthropic)
+---
+ data/meson.build                         |  2 +-
+ data/org.gnome.Ptyxis.desktop.in.in      |  4 +--
+ data/org.gnome.Ptyxis.metainfo.xml.in.in | 35 ++++++++++++++++++++----
+ meson.build                              |  2 +-
+ src/ptyxis-application.c                 |  2 +-
+ 5 files changed, 34 insertions(+), 11 deletions(-)
+
+diff --git a/data/meson.build b/data/meson.build
+index 1d77f28..42283e3 100644
+--- a/data/meson.build
++++ b/data/meson.build
+@@ -3,7 +3,7 @@ if app_is_builder
+ elif app_is_generic
+   app_name = 'Terminal'
+ else
+-  app_name = 'Pt'
++  app_name = 'Phosphor Terminal'
+ endif
+ 
+ desktop_config = configuration_data()
+diff --git a/data/org.gnome.Ptyxis.desktop.in.in b/data/org.gnome.Ptyxis.desktop.in.in
+index 4778d3a..2afb72d 100644
+--- a/data/org.gnome.Ptyxis.desktop.in.in
++++ b/data/org.gnome.Ptyxis.desktop.in.in
+@@ -1,6 +1,6 @@
+ [Desktop Entry]
+ Name=@APP_NAME@
+-Comment=A container-oriented terminal with the Phosphor look
++Comment=Run commands and containers in Pt, the terminal of the Phosphor suite
+ Exec=pt-term
+ # Translators: Do NOT translate or transliterate this text (this is an icon file name)!
+ Icon=@APP_ID@
+@@ -11,7 +11,7 @@ Type=Application
+ Categories=GNOME;GTK;System;TerminalEmulator;
+ GenericName=Terminal
+ # Translators: Search terms to find this application. Do NOT translate or localize the semicolons! The list MUST also end with a semicolon!
+-Keywords=terminal;prompt;pt;pt-term;phosphor;shell;command;commandline;cmd;cli;container;podman;toolbox;distrobox;
++Keywords=phosphor;terminal;prompt;pt;pt-term;shell;command;commandline;cmd;cli;container;podman;toolbox;distrobox;
+ Actions=new-window;new-tab;preferences;
+ X-ExecArg=--
+ X-KDE-AuthorizeAction=shell_access
+diff --git a/data/org.gnome.Ptyxis.metainfo.xml.in.in b/data/org.gnome.Ptyxis.metainfo.xml.in.in
+index 2c78fad..cf8f876 100644
+--- a/data/org.gnome.Ptyxis.metainfo.xml.in.in
++++ b/data/org.gnome.Ptyxis.metainfo.xml.in.in
+@@ -4,11 +4,11 @@
+   <metadata_license>CC0-1.0</metadata_license>
+   <project_license>GPL-3.0-or-later</project_license>
+   <name>@APP_NAME@</name>
+-  <summary>Container-oriented terminal with the Phosphor look</summary>
++  <summary>Run commands and containers</summary>
+   <description>
+     <p>
+-      Pt is a terminal for Linux that works well in a world of containers, with the
+-      Phosphor suite's look. It is based on Ptyxis by Christian Hergert.
++      Phosphor Terminal, Pt for short, is a terminal for Linux that works well in a world of
++      containers, with the Phosphor suite's look. It is based on Ptyxis by Christian Hergert.
+     </p>
+     <p>Pt sends nothing over the network: no telemetry, no update checks, no downloads.</p>
+     <p>Features:</p>
+@@ -26,10 +26,8 @@
+       <li>Terminal inspector to help when writing terminal-based applications</li>
+     </ul>
+   </description>
+-  <!-- developer_name tag deprecated with Appstream 1.0 -->
+-  <developer_name translatable="no">Dennis Godowsky</developer_name>
+   <developer id="io.github.the_cate_tech">
+-    <name translatable="no">Dennis Godowsky</name>
++    <name translatable="no">Dennis Godowsky (Cate-Tech)</name>
+   </developer>
+   <url type="homepage">https://github.com/The-Cate-Tech/pt</url>
+   <url type="bugtracker">https://github.com/The-Cate-Tech/pt/issues</url>
+@@ -41,7 +39,32 @@
+     <binary>pt-term</binary>
+   </provides>
+ 
++  <screenshots>
++    <screenshot type="default">
++      <caption>Cover passwords and keys while you share your screen</caption>
++      <image type="source" width="658" height="535">https://raw.githubusercontent.com/The-Cate-Tech/pt/main/docs/screenshots/0.2.0-hide-secrets.png</image>
++    </screenshot>
++    <screenshot>
++      <caption>See risky text before it is pasted</caption>
++      <image type="source" width="658" height="535">https://raw.githubusercontent.com/The-Cate-Tech/pt/main/docs/screenshots/0.2.0-ask-before-pasting.png</image>
++    </screenshot>
++  </screenshots>
++  <branding>
++    <color type="primary" scheme_preference="light">#8ff0b5</color>
++    <color type="primary" scheme_preference="dark">#17613c</color>
++  </branding>
++
+   <releases>
++    <release version="0.2.1" date="2026-12-23">
++      <description>
++        <p>Pt is now listed as Phosphor Terminal, next to the other Phosphor apps.</p>
++        <ul>
++          <li>Searching for "phosphor" finds it in Software, in the app grid and with dnf</li>
++          <li>The package is called phosphor-terminal and replaces pt-term by itself</li>
++          <li>The command is still pt-term, and your settings stay as they are</li>
++        </ul>
++      </description>
++    </release>
+     <release version="0.2.0" date="2026-12-23">
+       <description>
+         <p>Pt's first features of its own, and fixes for bugs found by testing it under GNOME.</p>
+diff --git a/meson.build b/meson.build
+index c667cf5..2de8334 100644
+--- a/meson.build
++++ b/meson.build
+@@ -1,5 +1,5 @@
+ project('pt-term', 'c',
+-          version: '0.2.0',
++          version: '0.2.1',
+     meson_version: '>= 0.64.0',
+   default_options: [ 'warning_level=2', 'werror=false', 'c_std=gnu11', ],
+ )
+diff --git a/src/ptyxis-application.c b/src/ptyxis-application.c
+index cf1ab8b..2ce2c34 100644
+--- a/src/ptyxis-application.c
++++ b/src/ptyxis-application.c
+@@ -1323,7 +1323,7 @@ ptyxis_application_about (GSimpleAction *action,
+ 
+   adw_show_about_dialog (GTK_WIDGET (window),
+                          "application-icon", PACKAGE_ICON_NAME,
+-                         "application-name", ptyxis_app_name (),
++                         "application-name", "Phosphor Terminal",
+                          "artists", artists,
+                          "copyright", "© 2026 Dennis Godowsky, a.k.a. Cate-Tech\nBased on Ptyxis, © 2023-2024 Christian Hergert, et al.",
+                          "debug-info", debug_info,

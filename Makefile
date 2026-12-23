@@ -29,7 +29,7 @@ tarballs:
 
 rpm: tarballs
 	rpmbuild -ta --define "_topdir $(CURDIR)/build/rpmbuild" dist/pt-term-$(VERSION).tar.xz
-	cp build/rpmbuild/RPMS/*/pt-term-$(VERSION)-*.rpm build/rpmbuild/SRPMS/pt-term-$(VERSION)-*.src.rpm dist/
+	cp build/rpmbuild/RPMS/*/phosphor-terminal-$(VERSION)-*.rpm build/rpmbuild/SRPMS/phosphor-terminal-$(VERSION)-*.src.rpm dist/
 
 appimage:
 	bash packaging/appimage/build-appimage.sh

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.1 — 2026-12-23
+
+Pt is now listed as **Phosphor Terminal**, so a search for "phosphor" shows it next to the
+other apps of the suite: in Software, in the app grid and with `dnf search phosphor`.
+
+- The RPM is called `phosphor-terminal`. It replaces `pt-term` by itself with the next
+  `sudo dnf upgrade`, and `sudo dnf install pt-term` still finds it.
+- Unchanged: the command `pt-term`, the app ID, your settings, and the name Pt in the window.
+- The store listing has pictures and a shorter summary.
+
 ## 0.2.0 — 2026-12-23
 
 Pt's first features of its own, and a long list of fixes from testing it under GNOME.

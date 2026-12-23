@@ -75,4 +75,4 @@ modules:
       - --buildtype=release
     sources:
       - type: archive
-        path: ../../dist/pt-term-0.2.0.tar.xz
+        path: ../../dist/pt-term-0.2.1.tar.xz

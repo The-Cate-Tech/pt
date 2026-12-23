@@ -9,5 +9,5 @@ tar -xf "/work/dist/pt-term-$V.tar.xz"; cd "pt-term-$V"
 cp -r packaging/debian debian; chmod +x debian/rules
 apt-get build-dep -y -qq ./ >/dev/null
 dpkg-buildpackage -b -us -uc
-lintian ../pt-term_*.deb || true
-cp "../pt-term_$V-1_amd64.deb" /work/dist/
+lintian ../phosphor-terminal_*.deb || true
+cp "../phosphor-terminal_$V-1_amd64.deb" /work/dist/

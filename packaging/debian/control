@@ -1,4 +1,4 @@
-Source: pt-term
+Source: phosphor-terminal
 Section: x11
 Priority: optional
 Maintainer: Dennis Godowsky <328848235+The-Cate-Tech@users.noreply.github.com>
@@ -7,11 +7,14 @@ Standards-Version: 4.7.0
 Homepage: https://github.com/The-Cate-Tech/pt
 Rules-Requires-Root: no
 
-Package: pt-term
+Package: phosphor-terminal
 Architecture: any
 Depends: ${shlibs:Depends}, ${misc:Depends}, hicolor-icon-theme, dconf-gsettings-backend | gsettings-backend
+Provides: pt-term
+Replaces: pt-term (<< 0.2.1)
+Breaks: pt-term (<< 0.2.1)
 Description: container-oriented terminal with the Phosphor look
- Pt is a terminal with first-class support for containers. It shows risky text
+ Phosphor Terminal, Pt for short, is a terminal with first-class support for containers. It shows risky text
  before it is pasted, can cover passwords and tokens while you share your
  screen, and can show how busy your GPU is. It has no network code.
  .

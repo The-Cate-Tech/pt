@@ -8,7 +8,7 @@ and it says so plainly. This page is the honest list: what's different today, wh
 planned, and what deliberately stays the same. Keep it current. Every release updates the
 "Today" table.
 
-## Today (Pt 0.2.0)
+## Today (Pt 0.2.1)
 
 0.1.0 behaved exactly like Ptyxis 47.13. 0.2.0 is the first version with features and
 fixes of its own.
@@ -31,7 +31,7 @@ And who Pt is:
 
 | Area | Ptyxis | Pt | Where |
 |---|---|---|---|
-| Name and app ID | Ptyxis, `org.gnome.Ptyxis` | Pt, `io.github.the_cate_tech.Pt` | patch 0001 |
+| Name and app ID | Ptyxis, `org.gnome.Ptyxis` | Phosphor Terminal, Pt for short, `io.github.the_cate_tech.Pt` | patches 0001, 0013 |
 | Command | `ptyxis` | `pt-term` | patch 0002 |
 | Settings and state | under `org.gnome.Ptyxis` | separate, under Pt's app ID | patch 0001 |
 | Installs next to the other | n/a | yes: no shared file names (binary, agent, man page, translations) | patch 0002 |

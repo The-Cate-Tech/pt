@@ -68,5 +68,8 @@ icon and environment.
   | Flatpak under GNOME: host shell, folders, paste check | pass |
   | AppImage on Debian, Arch, Fedora without GTK, and on Rocky under GNOME | pass |
 
+- 0.2.1 (2026-12-23): in a copy of the package repository with a throwaway key, on Rocky 10.3,
+  `dnf upgrade` replaced `pt-term` 0.2.0 with `phosphor-terminal`; `dnf search phosphor` lists
+  it with its sister apps; `dnf install pt-term` still finds it; settings are kept.
 - **Not tested:** a real NVIDIA or AMD card, a real screen and mouse, SELinux enforcing, a
   complete RHEL desktop, KDE Plasma, Toolbox and Distrobox tabs, screen readers.
