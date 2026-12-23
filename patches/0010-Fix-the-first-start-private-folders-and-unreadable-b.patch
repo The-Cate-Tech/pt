@@ -1,0 +1,140 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Dennis Godowsky <328848235+The-Cate-Tech@users.noreply.github.com>
+Date: Wed, 23 Dec 2026 04:34:55 -0500
+Subject: [PATCH 10/12] Fix the first start, private folders and unreadable
+ buttons
+
+- The first start no longer logs a critical warning about a window of 0
+  columns. No size had been saved yet and one caller used it as it was.
+- Pt's own folders in ~/.config and ~/.local/share are created for their owner
+  only. They hold the titles and folders of tabs.
+- The text on accent coloured buttons is white or near-black, whichever has
+  the most contrast on that colour. It was the title bar's text colour, which
+  gave about 2:1 on "New Tab" with Phosphor Modern.
+
+Assisted-by: Claude (Anthropic)
+---
+ src/ptyxis-application.c     |  3 ++-
+ src/ptyxis-settings.c        |  4 ++++
+ src/ptyxis-terminal.c        |  4 ++++
+ src/ptyxis-user-palettes.c   |  2 +-
+ src/ptyxis-window-dressing.c | 36 +++++++++++++++++++++++++++++++++++-
+ 5 files changed, 46 insertions(+), 3 deletions(-)
+
+diff --git a/src/ptyxis-application.c b/src/ptyxis-application.c
+index f31a942..8ef8225 100644
+--- a/src/ptyxis-application.c
++++ b/src/ptyxis-application.c
+@@ -2099,7 +2099,8 @@ ptyxis_application_save_session (PtyxisApplication *self)
+ 
+       g_application_hold (G_APPLICATION (self));
+ 
+-      g_file_make_directory_with_parents (directory, NULL, NULL);
++      /* Titles and folders of tabs are private */
++      g_mkdir_with_parents (g_file_peek_path (directory), 0700);
+       g_file_replace_contents_bytes_async (file,
+                                            bytes,
+                                            NULL,
+diff --git a/src/ptyxis-settings.c b/src/ptyxis-settings.c
+index 5412323..fd6e6a2 100644
+--- a/src/ptyxis-settings.c
++++ b/src/ptyxis-settings.c
+@@ -995,6 +995,10 @@ ptyxis_settings_get_window_size (PtyxisSettings *self,
+   g_return_if_fail (rows != NULL);
+ 
+   g_settings_get (self->settings, "window-size", "(uu)", columns, rows);
++
++  /* Nothing has been saved yet */
++  if (*columns == 0 || *rows == 0)
++    ptyxis_settings_get_default_size (self, columns, rows);
+ }
+ 
+ void
+diff --git a/src/ptyxis-terminal.c b/src/ptyxis-terminal.c
+index 8c250a0..ac302eb 100644
+--- a/src/ptyxis-terminal.c
++++ b/src/ptyxis-terminal.c
+@@ -1573,5 +1573,9 @@ ptyxis_terminal_reset_for_size (PtyxisTerminal *self)
+   cols = width / self->cell_width;
+   rows = height / self->cell_height;
+ 
++  /* The widget may not have a size yet */
++  if (cols < 1 || rows < 1)
++    return;
++
+   vte_terminal_set_size (VTE_TERMINAL (self), cols, rows);
+ }
+diff --git a/src/ptyxis-user-palettes.c b/src/ptyxis-user-palettes.c
+index 60c0414..7c876b3 100644
+--- a/src/ptyxis-user-palettes.c
++++ b/src/ptyxis-user-palettes.c
+@@ -245,7 +245,7 @@ ptyxis_user_palettes_new (const char *directory)
+ 
+   file = g_file_new_for_path (directory);
+   if (!g_file_query_exists (file, NULL))
+-    g_file_make_directory_with_parents (file, NULL, NULL);
++    g_mkdir_with_parents (directory, 0700);
+ 
+   monitor = g_file_monitor_directory (file, G_FILE_MONITOR_NONE, NULL, NULL);
+   if (monitor == NULL)
+diff --git a/src/ptyxis-window-dressing.c b/src/ptyxis-window-dressing.c
+index e3721af..90020f5 100644
+--- a/src/ptyxis-window-dressing.c
++++ b/src/ptyxis-window-dressing.c
+@@ -23,6 +23,8 @@
+ 
+ #include <math.h>
+ 
++#include <math.h>
++
+ #include "gdkhslaprivate.h"
+ 
+ #include "ptyxis-application.h"
+@@ -52,6 +54,38 @@ G_DEFINE_FINAL_TYPE (PtyxisWindowDressing, ptyxis_window_dressing, G_TYPE_OBJECT
+ static GParamSpec *properties[N_PROPS];
+ static guint last_sequence;
+ 
++static double
++get_luminance (const GdkRGBA *color)
++{
++  const double channels[] = { color->red, color->green, color->blue };
++  const double weights[] = { .2126, .7152, .0722 };
++  double luminance = 0;
++
++  for (guint i = 0; i < G_N_ELEMENTS (channels); i++)
++    luminance += weights[i] * (channels[i] <= .04045 ? channels[i] / 12.92
++                                                     : pow ((channels[i] + .055) / 1.055, 2.4));
++
++  return luminance;
++}
++
++/* White or near-black, whichever has the most contrast (WCAG) on @color once
++ * that is mixed with .15 of @other
++ */
++static const char *
++get_readable_color (const GdkRGBA *color,
++                    const GdkRGBA *other)
++{
++  GdkRGBA mixed = {
++    color->red * .85f + other->red * .15f,
++    color->green * .85f + other->green * .15f,
++    color->blue * .85f + other->blue * .15f,
++    1.f
++  };
++  double luminance = get_luminance (&mixed);
++
++  return (1.05 / (luminance + .05)) >= ((luminance + .05) / .055) ? "#ffffff" : "#101114";
++}
++
+ static void
+ ptyxis_window_dressing_update (PtyxisWindowDressing *self)
+ {
+@@ -191,7 +225,7 @@ ptyxis_window_dressing_update (PtyxisWindowDressing *self)
+           g_string_append_printf (string,
+                                   "window.%s { --accent-fg-color: %s; --accent-bg-color: mix(%s,%s,.15); }\n",
+                                   self->css_class,
+-                                  dark ? titlebar_fg : titlebar_bg,
++                                  get_readable_color (&accent_mix, &face->background),
+                                   accent_mix_str,
+                                   bg);
+         }

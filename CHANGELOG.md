@@ -1,5 +1,48 @@
 # Changelog
 
+## 0.2.0 — 2026-12-23
+
+Pt's first features of its own, and a long list of fixes from testing it under GNOME.
+
+### New
+
+- **Ask Before Pasting.** Risky text is shown before it is pasted: several lines, a line
+  ending, control characters (written out as ⟦Esc⟧) or characters that do not show. Covers
+  Ctrl+Shift+V, Ctrl+Shift+Insert, the menu and text dropped on the window.
+- **Hide Secrets.** Covers private keys, common tokens, passwords in web addresses and
+  values of names like `API_KEY=`, and leaves them out when you copy. Off by default. If Pt
+  cannot tell where on the screen a secret is, it covers the whole view.
+- **GPU in Status Bar** for NVIDIA and AMD. Off by default.
+- **Status bar** with the version and author. It can be turned off.
+- RPM and Flatpak next to the AppImage, all built from one source tarball.
+
+### Fixed in Pt
+
+- A folder named `50% done`, `C# notes`, `what?`, `a%20b` or `notes:2026` now opens where it
+  should. Ptyxis 47.13 fails five of our eleven folder tests; Pt passes all eleven.
+- `--working-directory` works without `--new-window`.
+- Tabs start on systems without a systemd user session. Every tab used to fail there.
+- Window titles set by programs lose control, reversing and invisible characters, and are
+  capped at 256 characters.
+- The saved session, and Pt's folders in your home, are readable only by you.
+- The text on coloured buttons is readable in every palette.
+- No more warning about a window of 0 columns on the first start.
+- `--help` and `--version` name Pt.
+
+### Fixed upstream after 47.13, brought back
+
+- Closing a window no longer overwrites the saved session, and restored tabs that you did
+  not visit keep their folder and title.
+- Crash fixes, a wrong zoom step, custom palette loading, a transparent fullscreen window,
+  dropped files from sandboxed apps, and `-x` together with `-s`.
+
+### Good to know
+
+- Pt opens no network connection. Checked by tracing it, by running it with no network at
+  all, and on every build by checking that its programs import no function for it.
+- Pasting with the middle mouse button is handled inside the terminal engine (VTE). It is
+  not checked before pasting, and secrets are not taken out of it.
+
 ## 0.1.0 — 2026-12-14 (Phase 1)
 
 First build of Pt. It behaves exactly like Ptyxis 47.13, with Pt's own

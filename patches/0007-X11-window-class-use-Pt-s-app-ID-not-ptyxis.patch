@@ -1,0 +1,32 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Dennis Godowsky <328848235+The-Cate-Tech@users.noreply.github.com>
+Date: Wed, 23 Dec 2026 04:34:54 -0500
+Subject: [PATCH 07/12] X11 window class: use Pt's app ID, not "ptyxis"
+
+main.c set the program name to "ptyxis", which GTK uses as the X11 window
+class. X11 desktops match windows to desktop files by that class, so a Pt
+window was grouped and iconed as Ptyxis when Ptyxis is installed, and had no
+match at all when it isn't. Use the app ID instead, which is also the
+desktop file's name. Wayland already used the app ID.
+
+Assisted-by: Claude (Anthropic)
+---
+ src/main.c | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/src/main.c b/src/main.c
+index 23531a7..4b44460 100644
+--- a/src/main.c
++++ b/src/main.c
+@@ -162,7 +162,10 @@ main (int   argc,
+   bind_textdomain_codeset (GETTEXT_PACKAGE, "UTF-8");
+   textdomain (GETTEXT_PACKAGE);
+ 
+-  g_set_prgname ("ptyxis");
++  /* Pt: the program name becomes the X11 window class. Make it the app ID, so
++   * X11 desktops match Pt windows to Pt's own desktop file and icon, not to
++   * an installed Ptyxis. (On Wayland the app ID is used directly.) */
++  g_set_prgname (APP_ID);
+   g_set_application_name (ptyxis_app_name ());
+ 
+   check_early_opts (&argc, &argv, &standalone);

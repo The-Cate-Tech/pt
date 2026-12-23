@@ -3,7 +3,7 @@
 # Runs INSIDE a distro container (see ci/build-matrix.sh). Repo mounted at /work.
 # Builds the prepared Pt tree, runs tests, installs to a staging dir and validates it.
 set -uo pipefail
-t=$1; src=/work/build/pt-term-0.1.0; log=/work/logs; mkdir -p "$log"
+t=$1; v=$(cat /work/VERSION); src=/work/build/pt-term-$v; log=/work/logs; mkdir -p "$log"
 fail=0; check() { if "$@" >>"$log/$t-validate.log" 2>&1; then echo "  ok   $*"; else echo "  FAIL $*"; fail=1; fi; }
 
 case $t in
@@ -35,7 +35,10 @@ for s in 16 24 32 48 64 128 256 512; do check test -f "$d/icons/hicolor/${s}x${s
 check sh -c "! find /tmp/stage -name '*ptyxis*' | grep -q ."
 check sh -c "gresource list /tmp/stage/usr/bin/pt-term | grep -q palettes/phosphor-modern.palette"
 check sh -c "grep -q \"'phosphor-modern'\" $d/glib-2.0/schemas/$id.gschema.xml"
-check sh -c "/tmp/stage/usr/bin/pt-term --version | grep -q 0.1.0"
+check sh -c "/tmp/stage/usr/bin/pt-term --version | grep -qF $v"
+check sh -c "/tmp/stage/usr/bin/pt-term --version | grep -q Godowsky"
+# Pt has no network code: the two programs may not even import a function for it.
+check sh -c "! nm -D --undefined-only /tmp/stage/usr/bin/pt-term /tmp/stage/usr/libexec/pt-term-agent | grep -E ' (connect|getaddrinfo|gethostbyname|g_socket_client_|soup_|curl_)'"
 ( cd /tmp/stage && find . -type f | grep -v /locale/ | sort ) > "$log/$t-files.txt"
 [ $fail = 0 ] && echo "  PASS $t" || echo "  FAILED $t (see logs/$t-validate.log)"
 exit $fail

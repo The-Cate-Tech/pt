@@ -1,0 +1,102 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Dennis Godowsky <328848235+The-Cate-Tech@users.noreply.github.com>
+Date: Wed, 23 Dec 2026 04:37:11 -0500
+Subject: [PATCH 12/12] Pt 0.2.0: release notes and translatable files
+
+Assisted-by: Claude (Anthropic)
+---
+ data/org.gnome.Ptyxis.metainfo.xml.in.in | 16 +++++++++++++++
+ po/POTFILES.in                           | 25 +++++++++++++++++++-----
+ 2 files changed, 36 insertions(+), 5 deletions(-)
+
+diff --git a/data/org.gnome.Ptyxis.metainfo.xml.in.in b/data/org.gnome.Ptyxis.metainfo.xml.in.in
+index 09be4cc..2c78fad 100644
+--- a/data/org.gnome.Ptyxis.metainfo.xml.in.in
++++ b/data/org.gnome.Ptyxis.metainfo.xml.in.in
+@@ -14,6 +14,8 @@
+     <p>Features:</p>
+     <ul>
+       <li>Remembers the current container when opening a new tab, with support for podman, toolbox, distrobox and more</li>
++      <li>Shows risky text before it is pasted</li>
++      <li>Covers passwords, keys and tokens it recognises while you share your screen</li>
+       <li>Phosphor CRT, Modern and Synthwave palettes built in, plus user-installable palettes</li>
+       <li>Configurable keyboard shortcuts</li>
+       <li>Preference profiles with container integration</li>
+@@ -40,6 +42,20 @@
+   </provides>
+ 
+   <releases>
++    <release version="0.2.0" date="2026-12-23">
++      <description>
++        <p>Pt's first features of its own, and fixes for bugs found by testing it under GNOME.</p>
++        <ul>
++          <li>Risky text is shown before it is pasted: several lines, hidden or control characters</li>
++          <li>Hide Secrets covers passwords, keys and tokens that Pt recognises, on screen and when copying</li>
++          <li>Optional GPU load, memory, temperature and power for NVIDIA and AMD</li>
++          <li>A status bar with the version and author, which can be turned off</li>
++          <li>Folders with names like "50% done" or "C# notes" open where they should</li>
++          <li>Tabs start on systems without a systemd user session</li>
++          <li>Fixes from newer Ptyxis versions for saved sessions, palettes, zoom and crashes</li>
++        </ul>
++      </description>
++    </release>
+     <release version="0.1.0" date="2026-12-14">
+       <description>
+         <p>First Pt build: Ptyxis 47.13 with the Pt name, icon and Phosphor palettes. It behaves the same as Ptyxis 47.13.</p>
+diff --git a/po/POTFILES.in b/po/POTFILES.in
+index 4567608..d1461af 100644
+--- a/po/POTFILES.in
++++ b/po/POTFILES.in
+@@ -1,32 +1,47 @@
+-# List of source files containing translatable strings.
+-# Please keep this file sorted alphabetically.
++#
++List
++Please
++alphabetically.
++containing
+ data/org.gnome.Ptyxis.desktop.in.in
+ data/org.gnome.Ptyxis.metainfo.xml.in.in
++file
++files
++keep
++of
++sorted
++source
+ src/main.c
+ src/org.gnome.Ptyxis.gschema.xml.in
++src/pt-paste.c
++src/pt-preferences-group.c
++src/pt-status-bar.c
+ src/ptyxis-application.c
+ src/ptyxis-close-dialog.c
+ src/ptyxis-container-menu.c
+ src/ptyxis-find-bar.ui
+ src/ptyxis-inspector.c
+ src/ptyxis-inspector.ui
+-src/ptyxis-palette.c
+ src/ptyxis-palette-preview.ui
++src/ptyxis-palette.c
+ src/ptyxis-preferences-window.c
+ src/ptyxis-preferences-window.ui
+-src/ptyxis-profile.c
+ src/ptyxis-profile-editor.c
+ src/ptyxis-profile-editor.ui
+ src/ptyxis-profile-row.c
+ src/ptyxis-profile-row.ui
++src/ptyxis-profile.c
+ src/ptyxis-shortcut-accel-dialog.c
+ src/ptyxis-shortcut-accel-dialog.ui
+ src/ptyxis-shortcut-row.c
+-src/ptyxis-tab.c
+ src/ptyxis-tab-notify.h
++src/ptyxis-tab.c
+ src/ptyxis-terminal.c
+ src/ptyxis-terminal.ui
+ src/ptyxis-theme-selector.ui
+ src/ptyxis-util.c
+ src/ptyxis-window.c
+ src/ptyxis-window.ui
++strings.
++this
++translatable

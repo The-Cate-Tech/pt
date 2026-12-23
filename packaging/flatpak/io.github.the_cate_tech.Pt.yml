@@ -1,0 +1,78 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Flatpak manifest for Pt. Run `make tarballs` first: Pt is built from
+# dist/pt-term-<version>.tar.xz, with no network. See ADR 0010.
+#
+# About the sandbox: a terminal is only useful if its shells run on your
+# system, so Pt asks for org.freedesktop.Flatpak, which lets it start programs
+# outside the sandbox. This Flatpak is for easy installing, not for isolation.
+# Pt itself gets no network and no direct access to your files.
+id: io.github.the_cate_tech.Pt
+runtime: org.gnome.Platform
+runtime-version: "50"
+sdk: org.gnome.Sdk
+command: pt-term
+
+finish-args:
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  - --device=dri
+  # Start shells, containers and flatpak-spawn on the host
+  - --talk-name=org.freedesktop.Flatpak
+
+cleanup:
+  - /include
+  - /lib/pkgconfig
+  - /lib/debug
+  - /share/doc
+  - /share/gir-1.0
+  - /share/vala
+  - /share/glade
+  - /etc/profile.d
+  - /bin/vte-2.91-gtk4
+  - "*.la"
+  - "*.a"
+
+modules:
+  # The GNOME runtime has no VTE. This is the series that Rocky and RHEL 10 ship.
+  - name: vte
+    buildsystem: meson
+    config-opts:
+      - --buildtype=release
+      - -Dgtk3=false
+      - -Dgtk4=true
+      - -Dglade=false
+      - -Dgir=false
+      - -Dvapi=false
+      - -Ddocs=false
+      - -D_systemd=false
+    sources:
+      - type: archive
+        url: https://download.gnome.org/sources/vte/0.78/vte-0.78.7.tar.xz
+        sha256: 6fd1edc332d9f9519ce4c0f07135fdf72d64dfd990dc4fabc6ce91b1b7e83dd0
+
+  - name: libportal
+    buildsystem: meson
+    config-opts:
+      - -Dbackend-gtk3=disabled
+      - -Dbackend-gtk4=enabled
+      - -Dbackend-qt5=disabled
+      - -Dbackend-qt6=disabled
+      - -Dportal-tests=false
+      - -Dintrospection=false
+      - -Dvapi=false
+      - -Ddocs=false
+      - -Dtests=false
+    sources:
+      - type: archive
+        url: https://github.com/flatpak/libportal/releases/download/0.9.1/libportal-0.9.1.tar.xz
+        sha256: de801ee349ed3c255a9af3c01b1a401fab5b3fc1c35eb2fd7dfb35d4b8194d7f
+
+  - name: pt-term
+    buildsystem: meson
+    run-tests: true
+    config-opts:
+      - --buildtype=release
+    sources:
+      - type: archive
+        path: ../../dist/pt-term-0.2.0.tar.xz

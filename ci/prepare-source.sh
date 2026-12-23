@@ -10,7 +10,7 @@ HERE=$(cd "$(dirname "$0")/.." && pwd)
 UPSTREAM_VERSION=47.13
 UPSTREAM_SHA256=a47e5a9c64ea0ad9cc2e2599ae95c0c62f6c3110b888e6e4c3a9ab2ccb1031e2
 UPSTREAM_URL="https://download.gnome.org/sources/ptyxis/47/ptyxis-${UPSTREAM_VERSION}.tar.xz"
-PT_VERSION=$(sed -n "s/^+ *version: '\(.*\)',/\1/p" "$HERE/patches/0001-"*.patch | tail -1)
+PT_VERSION=$(cat "$HERE/VERSION")
 OUT=${1:-"$HERE/build/pt-term-${PT_VERSION}"}
 CACHE="$HERE/.cache"; mkdir -p "$CACHE"
 TARBALL="$CACHE/ptyxis-${UPSTREAM_VERSION}.tar.xz"
@@ -26,4 +26,6 @@ while read -r p; do
   [ -z "$p" ] && continue
   patch -d "$OUT" -p1 --quiet --forward < "$HERE/patches/$p" || { echo "patch failed: $p"; exit 1; }
 done < "$HERE/patches/series"
+grep -q "version: '${PT_VERSION}'," "$OUT/meson.build" \
+  || { echo "VERSION says $PT_VERSION but the patches give another version"; exit 1; }
 echo "$OUT"

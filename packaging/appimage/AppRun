@@ -1,0 +1,61 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Dennis Godowsky
+#
+# Pt's AppImage launcher. It sets only what the bundled GTK 4 needs, records
+# every variable it changes, and starts Pt. Pt's agent (agent/pt-appimage.c)
+# reads that record and gives every shell and tool it starts the host's
+# original values, so nothing from the bundle leaks into your session.
+#
+# Deliberately NOT done here (unlike generic GTK AppImage launchers):
+#   - no GDK_BACKEND=x11: Pt runs natively on Wayland, with fractional scaling;
+#   - no GTK_THEME override: your desktop's theme and dark mode apply;
+#   - no LD_LIBRARY_PATH: bundled libraries are found through RPATH.
+
+HERE="$(dirname "$(readlink -f "$0")")"
+APPDIR="${APPDIR:-$HERE}"
+export APPDIR
+
+PT_APPIMAGE_ENV=""
+
+# pt_set NAME VALUE: remember NAME's host value (only if it was set), then set it.
+pt_set() {
+    eval "_pt_isset=\${$1+x}"
+    if [ -n "$_pt_isset" ]; then
+        eval "export PT_APPIMAGE_SAVED_$1=\"\${$1}\""
+    fi
+    PT_APPIMAGE_ENV="${PT_APPIMAGE_ENV:+$PT_APPIMAGE_ENV:}$1"
+    export "$1=$2"
+}
+
+# Host data dirs first, the bundle last: host icons and settings schemas win,
+# the bundle only fills in what the host lacks (Pt's own schema, icon, GTK's).
+pt_set XDG_DATA_DIRS "${XDG_DATA_DIRS:-/usr/local/share:/usr/share}:$APPDIR/usr/share"
+
+# Only the bundled GIO modules (dconf, so settings are saved). No TLS/proxy
+# modules are shipped: Pt makes no network connections.
+pt_set GIO_MODULE_DIR "$APPDIR/usr/lib/gio/modules"
+
+# GTK's own modules (IBus input method) from the bundle, never the host's,
+# which are built for a different GTK version.
+pt_set GTK_EXE_PREFIX "$APPDIR/usr"
+pt_set GTK_PATH "$APPDIR/usr/lib/gtk-4.0"
+
+# gdk-pixbuf needs absolute loader paths, and the bundle's path changes on
+# every run, so write the loader list for this run into the private runtime dir.
+umask 077
+_pt_rt="${XDG_RUNTIME_DIR:-}"
+if [ -z "$_pt_rt" ] || [ ! -d "$_pt_rt" ] || [ ! -w "$_pt_rt" ]; then
+    _pt_rt="$(mktemp -d "${TMPDIR:-/tmp}/pt-appimage.XXXXXX")"
+fi
+mkdir -p "$_pt_rt/pt-appimage"
+_pt_key="$(printf '%s' "$APPDIR" | cksum | cut -d' ' -f1)"
+_pt_cache="$_pt_rt/pt-appimage/loaders-$_pt_key.cache"
+sed "s|@APPDIR@|$APPDIR|g" "$APPDIR/usr/lib/gdk-pixbuf-2.0/2.10.0/loaders.cache.in" > "$_pt_cache.$$" \
+    && mv -f "$_pt_cache.$$" "$_pt_cache"
+pt_set GDK_PIXBUF_MODULE_FILE "$_pt_cache"
+
+export PT_APPIMAGE_ENV
+unset _pt_isset _pt_rt _pt_key _pt_cache HERE
+
+exec "$APPDIR/usr/bin/pt-term" "$@"

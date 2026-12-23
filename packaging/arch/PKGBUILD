@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Maintainer: Dennis Godowsky (Cate-Tech)
+pkgname=pt-term
+pkgver=0.2.0
+pkgrel=1
+pkgdesc="Container-oriented terminal with the Phosphor look, based on Ptyxis"
+arch=('x86_64')
+url="https://github.com/The-Cate-Tech/pt"
+license=('GPL-3.0-or-later' 'CC0-1.0')
+depends=('gtk4' 'libadwaita' 'vte4' 'json-glib' 'libportal-gtk4' 'glib2' 'hicolor-icon-theme' 'dconf')
+makedepends=('meson' 'glib2-devel' 'gettext' 'desktop-file-utils' 'appstream')
+source=("$url/releases/download/v$pkgver/$pkgname-$pkgver.tar.xz")
+# Filled in from SHA256SUMS when the release is published.
+sha256sums=('SKIP')
+
+build() {
+  arch-meson "$pkgname-$pkgver" build
+  meson compile -C build
+}
+
+check() {
+  meson test -C build --print-errorlogs
+}
+
+package() {
+  meson install -C build --destdir "$pkgdir"
+  install -Dm644 "$pkgname-$pkgver"/{LICENSING,TRADEMARKS}.md -t "$pkgdir/usr/share/licenses/$pkgname/"
+}

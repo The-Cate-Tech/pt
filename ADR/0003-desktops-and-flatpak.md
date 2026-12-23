@@ -1,6 +1,6 @@
 # ADR 0003: GNOME and KDE both first-class; Flatpak in v1
 
-Date: 2026-12-13. Status: accepted (owner, Gates 3 and 4).
+Date: 2026-12-13. Status: accepted (owner, Gates 3 and 4). The desktops part is replaced by ADR 0009.
 
 **Desktops:** every release is tested on GNOME and on KDE Plasma, under both Wayland and
 X11 (`docs/MANUAL-TEST.md`). A KDE regression blocks a release, just like a GNOME one.

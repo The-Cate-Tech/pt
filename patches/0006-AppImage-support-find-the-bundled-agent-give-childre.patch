@@ -1,0 +1,247 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Dennis Godowsky <328848235+The-Cate-Tech@users.noreply.github.com>
+Date: Wed, 23 Dec 2026 04:34:54 -0500
+Subject: [PATCH 06/12] AppImage support: find the bundled agent, give children
+ the host environment
+
+Two problems kept Pt from running as an AppImage:
+
+1. The client looked for its agent only at the build-time LIBEXECDIR
+   (/usr/libexec), which inside an AppImage is the host's, not the bundle's.
+   It now prefers <directory of the running binary>/../libexec/pt-term-agent,
+   falling back to LIBEXECDIR. For a normal /usr install both are the same file.
+
+2. The AppImage launcher changes variables such as XDG_DATA_DIRS and
+   GIO_MODULE_DIR so the bundled GTK finds its data. Shells and tools started
+   from Pt would inherit them and load the bundle's schemas and modules. The
+   launcher now records what it changed (PT_APPIMAGE_ENV, PT_APPIMAGE_SAVED_*)
+   and the agent restores the host values for every process it starts, in the
+   one function all of them go through (ptyxis_run_context_spawn_with_flags).
+   Outside an AppImage nothing changes.
+
+The new code is in agent/pt-appimage.c and uses only GLib 2.56 API, like the
+rest of the agent.
+
+Assisted-by: Claude (Anthropic)
+---
+ agent/meson.build          |   1 +
+ agent/pt-appimage.c        | 107 +++++++++++++++++++++++++++++++++++++
+ agent/pt-appimage.h        |  29 ++++++++++
+ agent/ptyxis-run-context.c |   7 ++-
+ src/ptyxis-client.c        |  16 ++++++
+ 5 files changed, 159 insertions(+), 1 deletion(-)
+ create mode 100644 agent/pt-appimage.c
+ create mode 100644 agent/pt-appimage.h
+
+diff --git a/agent/meson.build b/agent/meson.build
+index 892a4c6..6033227 100644
+--- a/agent/meson.build
++++ b/agent/meson.build
+@@ -26,6 +26,7 @@ ptyxis_agent_sources = [
+   'ptyxis-session-container.c',
+   'ptyxis-toolbox-container.c',
+   'ptyxis-unix-fd-map.c',
++  'pt-appimage.c',
+ ]
+ 
+ ptyxis_agent_ipc = gnome.gdbus_codegen('ptyxis-agent-ipc',
+diff --git a/agent/pt-appimage.c b/agent/pt-appimage.c
+new file mode 100644
+index 0000000..2287c8b
+--- /dev/null
++++ b/agent/pt-appimage.c
+@@ -0,0 +1,107 @@
++/* pt-appimage.c
++ *
++ * Copyright 2026 Dennis Godowsky
++ *
++ * This program is free software: you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License as published by
++ * the Free Software Foundation, either version 3 of the License, or
++ * (at your option) any later version.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ * GNU General Public License for more details.
++ *
++ * You should have received a copy of the GNU General Public License
++ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
++ *
++ * SPDX-License-Identifier: GPL-3.0-or-later
++ */
++
++/* When Pt runs from an AppImage, its launcher (packaging/appimage/AppRun)
++ * changes a few variables so the bundled GTK finds its data, e.g.
++ * XDG_DATA_DIRS and GIO_MODULE_DIR. Pt itself needs those, but the shells and
++ * tools it starts must see the host system exactly as it was, or host programs
++ * would load the bundle's schemas and modules.
++ *
++ * The launcher records what it changed:
++ *   PT_APPIMAGE_ENV            colon-separated names it changed
++ *   PT_APPIMAGE_SAVED_<NAME>   the host value, only if <NAME> was set before
++ *
++ * pt_appimage_host_environ() undoes exactly that for a child's environment and
++ * drops the AppImage runtime's own variables. Outside an AppImage
++ * (PT_APPIMAGE_ENV unset) it returns an unchanged copy.
++ *
++ * Only GLib 2.56 API is used, like the rest of the agent.
++ */
++
++#include "config.h"
++
++#include <string.h>
++
++#include "pt-appimage.h"
++
++#define SAVED_PREFIX "PT_APPIMAGE_SAVED_"
++
++/* Set by the AppImage runtime itself; meaningless to anything Pt starts. */
++static const char * const runtime_vars[] = { "APPDIR", "APPIMAGE", "ARGV0", "OWD", NULL };
++
++char **
++pt_appimage_host_environ (const char * const *environ)
++{
++  char **env = g_strdupv ((char **)environ);
++  const char *changed = g_environ_getenv (env, "PT_APPIMAGE_ENV");
++  char **names;
++
++  if (changed == NULL)
++    return env;
++
++  names = g_strsplit (changed, ":", -1);
++
++  for (guint i = 0; names[i] != NULL; i++)
++    {
++      char *saved_key;
++      const char *saved;
++
++      if (names[i][0] == '\0')
++        continue;
++
++      saved_key = g_strconcat (SAVED_PREFIX, names[i], NULL);
++      saved = g_environ_getenv (env, saved_key);
++
++      if (saved != NULL)
++        env = g_environ_setenv (env, names[i], saved, TRUE);
++      else
++        env = g_environ_unsetenv (env, names[i]);
++
++      g_free (saved_key);
++    }
++
++  g_strfreev (names);
++
++  for (guint i = 0; runtime_vars[i] != NULL; i++)
++    env = g_environ_unsetenv (env, runtime_vars[i]);
++
++  /* Drop the bookkeeping itself. Collect names first: unsetting while
++   * walking the array would skip entries. */
++  {
++    GPtrArray *drop = g_ptr_array_new_with_free_func (g_free);
++
++    for (guint i = 0; env[i] != NULL; i++)
++      {
++        if (g_str_has_prefix (env[i], SAVED_PREFIX) ||
++            g_str_has_prefix (env[i], "PT_APPIMAGE_ENV="))
++          {
++            const char *eq = strchr (env[i], '=');
++            g_ptr_array_add (drop, g_strndup (env[i], eq ? (gsize)(eq - env[i]) : strlen (env[i])));
++          }
++      }
++
++    for (guint i = 0; i < drop->len; i++)
++      env = g_environ_unsetenv (env, g_ptr_array_index (drop, i));
++
++    g_ptr_array_unref (drop);
++  }
++
++  return env;
++}
+diff --git a/agent/pt-appimage.h b/agent/pt-appimage.h
+new file mode 100644
+index 0000000..f20fec1
+--- /dev/null
++++ b/agent/pt-appimage.h
+@@ -0,0 +1,29 @@
++/* pt-appimage.h
++ *
++ * Copyright 2026 Dennis Godowsky
++ *
++ * This program is free software: you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License as published by
++ * the Free Software Foundation, either version 3 of the License, or
++ * (at your option) any later version.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ * GNU General Public License for more details.
++ *
++ * You should have received a copy of the GNU General Public License
++ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
++ *
++ * SPDX-License-Identifier: GPL-3.0-or-later
++ */
++
++#pragma once
++
++#include <glib.h>
++
++G_BEGIN_DECLS
++
++char **pt_appimage_host_environ (const char * const *environ);
++
++G_END_DECLS
+diff --git a/agent/ptyxis-run-context.c b/agent/ptyxis-run-context.c
+index 28504e7..b10ab82 100644
+--- a/agent/ptyxis-run-context.c
++++ b/agent/ptyxis-run-context.c
+@@ -32,6 +32,7 @@
+ #include "ptyxis-agent-compat.h"
+ #include "ptyxis-agent-util.h"
+ #include "ptyxis-run-context.h"
++#include "pt-appimage.h"
+ 
+ typedef struct
+ {
+@@ -973,7 +974,11 @@ ptyxis_run_context_spawn_with_flags (PtyxisRunContext  *self,
+ 
+   launcher = g_subprocess_launcher_new (0);
+ 
+-  g_subprocess_launcher_set_environ (launcher, (char **)ptyxis_run_context_get_environ (self));
++  {
++    /* Pt: give children the host's environment, not the AppImage launcher's. */
++    g_auto(GStrv) child_env = pt_appimage_host_environ (ptyxis_run_context_get_environ (self));
++    g_subprocess_launcher_set_environ (launcher, child_env);
++  }
+   g_subprocess_launcher_set_cwd (launcher, ptyxis_run_context_get_cwd (self));
+ 
+   length = ptyxis_unix_fd_map_get_length (self->root.unix_fd_map);
+diff --git a/src/ptyxis-client.c b/src/ptyxis-client.c
+index c67467a..0c7bf4e 100644
+--- a/src/ptyxis-client.c
++++ b/src/ptyxis-client.c
+@@ -261,6 +261,22 @@ find_ptyxis_agent_path (gboolean in_sandbox)
+         }
+     }
+ 
++  /* Pt: prefer the agent installed next to this binary (<prefix>/bin/../libexec),
++   * so a relocated install such as an AppImage finds its own agent rather than
++   * one on the host. For a normal /usr install this is the same file. */
++  {
++    g_autofree char *exe = g_file_read_link ("/proc/self/exe", NULL);
++
++    if (exe != NULL)
++      {
++        g_autofree char *bindir = g_path_get_dirname (exe);
++        g_autofree char *relative = g_build_filename (bindir, "..", "libexec", "pt-term-agent", NULL);
++
++        if (g_file_test (relative, G_FILE_TEST_IS_EXECUTABLE))
++          return g_steal_pointer (&relative);
++      }
++  }
++
+   return g_build_filename (LIBEXECDIR, "pt-term-agent", NULL);
+ }
+ 

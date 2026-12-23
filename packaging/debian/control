@@ -1,0 +1,19 @@
+Source: pt-term
+Section: x11
+Priority: optional
+Maintainer: Dennis Godowsky <328848235+The-Cate-Tech@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13), meson, gettext, desktop-file-utils, appstream, libgtk-4-dev (>= 4.14), libadwaita-1-dev (>= 1.6), libvte-2.91-gtk4-dev (>= 0.78), libjson-glib-dev, libportal-gtk4-dev
+Standards-Version: 4.7.0
+Homepage: https://github.com/The-Cate-Tech/pt
+Rules-Requires-Root: no
+
+Package: pt-term
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends}, hicolor-icon-theme, dconf-gsettings-backend | gsettings-backend
+Description: container-oriented terminal with the Phosphor look
+ Pt is a terminal with first-class support for containers. It shows risky text
+ before it is pasted, can cover passwords and tokens while you share your
+ screen, and can show how busy your GPU is. It has no network code.
+ .
+ Pt is by Dennis Godowsky, a.k.a. Cate-Tech, and is based on Ptyxis by
+ Christian Hergert. The two can be installed side by side.

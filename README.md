@@ -17,17 +17,123 @@ Rocky/RHEL 10, Fedora, Arch and Debian 13.
 **How Pt differs from Ptyxis:** see [docs/DIFFERENCES.md](docs/DIFFERENCES.md), the
 honest list of what's different today, what's planned, and what stays the same on purpose.
 
-Status: 0.1.0, Phase 1. It behaves exactly like Ptyxis 47.13, with Pt's name, icon and
-palettes. Pt-specific features (GPU strip, secret masking, local helper) come in later phases.
+Status: 0.2.0. GNOME is the desktop Pt is made for; KDE Plasma works but gets less testing.
+
+By **Dennis Godowsky, a.k.a. Cate-Tech**.
+
+## What Pt adds
+
+All of it is in Preferences, Behavior, in the group "Pt".
+
+- **Ask Before Pasting** (on). Text with several lines, a line ending, control characters
+  or hidden characters is shown first, so nothing runs before you have read it. One plain
+  line pastes at once.
+- **Hide Secrets** (off; also one click in the status bar). Covers passwords, private keys
+  and tokens that Pt recognises, and leaves them out when you copy. Made for screen
+  sharing and recording.
+- **GPU in Status Bar** (off). Load, memory, temperature and power, for NVIDIA and AMD.
+- **Status Bar** (on). Pt's name, version and author, in small type below the terminal.
+
+![Pt with Hide Secrets on: a password, a token and the password in a web address are covered](docs/screenshots/0.2.0-hide-secrets.png)
+
+![Pt asking before it pastes three lines with an invisible character in them](docs/screenshots/0.2.0-ask-before-pasting.png)
+
+What to know about Hide Secrets: it works from patterns, so it can miss some, and it does
+not change the text in the terminal. Programs still see it, and so does pasting with the
+middle mouse button. Your own patterns can be added:
+
+```
+gsettings set io.github.the_cate_tech.Pt secret-patterns "['ACME-[0-9]{6,}']"
+```
+
+## Install
+
+Files are on [Releases](https://github.com/The-Cate-Tech/pt/releases). Check what you
+downloaded first:
+
+```
+sha256sum -c --ignore-missing SHA256SUMS
+```
+
+Use one of these, not several at once: they share the same app ID.
+
+**Rocky/RHEL 10** (updates come with the package manager once Pt is in the Phosphor
+package repository):
+
+```
+sudo dnf install ./pt-term-0.2.0-1.el10.x86_64.rpm
+```
+
+**Flatpak**, any distro:
+
+```
+flatpak install --user ./Pt-0.2.0-x86_64.flatpak
+```
+
+A terminal has to start programs on your system, so this Flatpak asks for the permission
+to do that. It is for easy installing, not for isolation. Pt inside it gets no network and
+no direct access to your files.
+
+**Debian 13 and Arch:** recipes are in `packaging/`. `make deb` and `make arch` build a
+package in a container.
+
+## The AppImage
+
+`Pt-0.2.0-x86_64.AppImage` runs on any x86_64 distro
+with glibc 2.39 or newer: Rocky/RHEL 10, Fedora, Arch, Debian 13, Ubuntu 24.04 and later.
+It uses your system's graphics drivers, display libraries and fonts, which any graphical
+desktop has, and bundles everything else.
+
+```
+chmod +x Pt-*-x86_64.AppImage
+./Pt-*-x86_64.AppImage
+```
+
+The first line makes it executable and the second runs it.
+
+**For Pt's icon in your app grid and dock**, integrate the AppImage. The easy way is
+[Gear Lever](https://flathub.org/apps/it.mijorus.gearlever) (on Flathub), which handles it
+and updates. Without it, these commands do the same by hand:
+
+```
+mkdir -p ~/Applications ~/.local/share/applications ~/.local/share/icons
+mv Pt-*-x86_64.AppImage ~/Applications/Pt.AppImage
+cd /tmp && ~/Applications/Pt.AppImage --appimage-extract 'usr/share/icons/*' >/dev/null
+cp -r /tmp/squashfs-root/usr/share/icons/hicolor ~/.local/share/icons/ && rm -rf /tmp/squashfs-root
+cat > ~/.local/share/applications/io.github.the_cate_tech.Pt.desktop <<EOF
+[Desktop Entry]
+Name=Pt
+Comment=A container-oriented terminal with the Phosphor look
+Exec=$HOME/Applications/Pt.AppImage
+Icon=io.github.the_cate_tech.Pt
+Type=Application
+Categories=System;TerminalEmulator;
+StartupNotify=true
+EOF
+```
+
+Those steps move the AppImage to `~/Applications/Pt.AppImage`, copy its icons into your
+icon folder, and create a menu entry. GNOME and KDE match the running window to that
+entry by Pt's app ID, so the dock shows the real icon. Without integration, GNOME on
+Wayland shows a generic icon for a running AppImage.
+
+Use either the AppImage or a native install of Pt, not both. They share the app ID, so two
+menu entries would collide. Shells started from the AppImage see your normal system
+environment; nothing from the bundle leaks into them (ADR 0006).
 
 ## Build
 
+On Rocky/RHEL 10 or Fedora, this installs what the build needs (it asks first), then
+builds, tests and installs Pt:
+
 ```
-ci/prepare-source.sh
-meson setup _build build/pt-term-0.1.0 --prefix=/usr
-ninja -C _build
-sudo meson install -C _build
+build-aux/setup-build-deps.sh
+make test PREFIX=/usr
+sudo make install PREFIX=/usr
 ```
+
+Packages are built with `make tarballs`, `make rpm`, `make appimage` and `make flatpak`.
+The files land in `dist/`.
 
 After the first install, reload the session bus, or log out and in. Until then, the app
 icon won't launch Pt; typing `pt-term` still works. Pt is D-Bus activated, and the bus

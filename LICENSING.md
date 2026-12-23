@@ -29,6 +29,18 @@ All are system libraries from your distribution, none bundled in the source:
 
 All of these are compatible with GPL-3.0-or-later.
 
+**Backports.** Patch 0008 brings bug fixes from Ptyxis 48 to 50 to 47.13. They are by
+Christian Hergert and the Ptyxis contributors, under the same GPL-3.0-or-later.
+
+**NVIDIA.** With "GPU in Status Bar" on, Pt opens NVIDIA's own `libnvidia-ml.so.1` if the
+driver has put it on your system. It is proprietary, is never shipped with Pt, and Pt works
+the same without it. The few declarations Pt needs were written from the public
+documentation, not copied from NVIDIA's header.
+
+**Bundled in packages.** The AppImage bundles the libraries above from Rocky Linux 10. The
+Flatpak bundles VTE 0.78.7 and libportal 0.9.1 (both LGPL-3.0-or-later) and uses the GNOME 50
+runtime. The RPM, .deb and Arch package bundle nothing.
+
 ## Pt's own assets
 
 - **Icon** (`overlay/data/icons/`): drawn for Pt by `art/make_icon.py`;

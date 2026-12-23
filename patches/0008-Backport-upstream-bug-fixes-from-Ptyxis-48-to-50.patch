@@ -1,0 +1,525 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Dennis Godowsky <328848235+The-Cate-Tech@users.noreply.github.com>
+Date: Wed, 23 Dec 2026 04:34:55 -0500
+Subject: [PATCH 08/12] Backport upstream bug fixes from Ptyxis 48 to 50
+
+Pt is pinned to Ptyxis 47.13 (ADR 0001), so it misses fixes made after it.
+These are the ones that affect Pt and build against the EL10 libraries. All are
+the work of Christian Hergert and the Ptyxis contributors, GPL-3.0-or-later.
+
+- Closing a window no longer overwrites the saved session tab by tab (48.2).
+- Restored tabs that were never looked at keep their folder and title when the
+  session is saved again (48.4, 48.5), and tabs come back in order (50.0).
+- A tab whose profile was deleted uses the default profile instead of creating
+  a broken one (49.3).
+- Removing a window no longer trips a crash in GTK's action code (48.5).
+- Late process exits during shutdown no longer touch freed state (49).
+- The largest zoom step works: the table had "1,2" for "1.2".
+- Palettes can set the text colour under the cursor: the key was misspelled.
+- Only *.palette files are loaded from the user palette folder (49).
+- Transparent windows are opaque in fullscreen (48.2) and no longer flash when
+  empty (49.2).
+- A plain --new-window that restores a session does not add an extra tab, and
+  one with --working-directory does (48.4, 49.1).
+- -x runs a separate instance, like -- already did (50).
+- Files dropped on the Flatpak paste their real path (49.2).
+- Force-quitting a tab does not wait behind idle work (49.3).
+
+Assisted-by: Claude (Anthropic)
+---
+ src/main.c                   | 10 ++++-
+ src/ptyxis-application.c     | 39 ++++++++++++++-----
+ src/ptyxis-palette.c         |  2 +-
+ src/ptyxis-session.c         | 14 +++++--
+ src/ptyxis-tab.c             | 20 +++++++++-
+ src/ptyxis-tab.h             |  3 ++
+ src/ptyxis-terminal.c        | 74 +++++++++++++++++++++++++++++++++++-
+ src/ptyxis-user-palettes.c   |  7 ++++
+ src/ptyxis-window-dressing.c |  3 ++
+ src/ptyxis-window.c          | 43 ++++++++++++++++++---
+ src/ptyxis-window.h          |  3 ++
+ 11 files changed, 194 insertions(+), 24 deletions(-)
+
+diff --git a/src/main.c b/src/main.c
+index 4b44460..14e0801 100644
+--- a/src/main.c
++++ b/src/main.c
+@@ -37,6 +37,7 @@ check_early_opts (int        *argc,
+   g_autoptr(GOptionContext) context = NULL;
+   gboolean version = FALSE;
+   gboolean ignore_standalone = FALSE;
++  gboolean real_standalone = FALSE;
+   GOptionEntry entries[] = {
+     { "standalone", 's', 0, G_OPTION_ARG_NONE, standalone },
+     { "version", 0, 0, G_OPTION_ARG_NONE, &version },
+@@ -59,6 +60,9 @@ check_early_opts (int        *argc,
+           (g_str_equal (arg, "--tab-with-profile") || g_str_has_prefix (arg, "--tab-with-profile=")))
+         ignore_standalone = TRUE;
+ 
++      if (g_str_equal (arg, "-x") || g_str_equal (arg, "--execute") || g_str_has_prefix (arg, "--execute="))
++        real_standalone = TRUE;
++
+       /* Convert -e to -- for x-terminal-emulator */
+       if (strcmp (arg, "-e") == 0)
+         arg[1] = '-';
+@@ -80,13 +84,15 @@ check_early_opts (int        *argc,
+           (*argv)[i] = g_strdup ("-x");
+           (*argv)[i+1] = g_string_free (str, FALSE);
+ 
+-          if (!ignore_standalone)
+-            *standalone = TRUE;
++          real_standalone = TRUE;
+ 
+           break;
+         }
+     }
+ 
++  if (!ignore_standalone && real_standalone)
++    *standalone = TRUE;
++
+   context = g_option_context_new (NULL);
+   g_option_context_set_ignore_unknown_options (context, TRUE);
+   g_option_context_set_help_enabled (context, FALSE);
+diff --git a/src/ptyxis-application.c b/src/ptyxis-application.c
+index 133417f..7d5caae 100644
+--- a/src/ptyxis-application.c
++++ b/src/ptyxis-application.c
+@@ -560,8 +560,23 @@ ptyxis_application_command_line (GApplication            *app,
+     {
+       g_autoptr(PtyxisProfile) profile = ptyxis_application_dup_default_profile (self);
+       PtyxisWindow *window = get_current_window (self);
+-      PtyxisTab *tab = ptyxis_tab_new (profile);
+-      PtyxisTerminal *terminal = ptyxis_tab_get_terminal (tab);
++      PtyxisTerminal *terminal;
++      PtyxisTab *tab;
++
++      /* A plain --new-window that just restored the previous session already
++       * produced a window, so do not add another tab to it. Asking for a
++       * directory still gets its own tab.
++       */
++      if (window != NULL &&
++          did_restore &&
++          !g_variant_dict_contains (dict, "working-directory"))
++        {
++          gtk_window_present (GTK_WINDOW (window));
++          return EXIT_SUCCESS;
++        }
++
++      tab = ptyxis_tab_new (profile);
++      terminal = ptyxis_tab_get_terminal (tab);
+ 
+       if (window == NULL || !did_restore)
+         {
+@@ -774,9 +789,10 @@ ptyxis_application_client_process_exited_cb (PtyxisApplication *self,
+    * removed from the hash table when doing so (or when we get the real
+    * value outside of a race condition).
+    */
+-  g_hash_table_insert (self->exited,
+-                       g_strdup (process_object_path),
+-                       GINT_TO_POINTER (exit_code));
++  if (self->exited != NULL)
++    g_hash_table_insert (self->exited,
++                         g_strdup (process_object_path),
++                         GINT_TO_POINTER (exit_code));
+ }
+ 
+ static void
+@@ -1491,7 +1507,8 @@ ptyxis_application_dup_profile (PtyxisApplication *self,
+         return g_steal_pointer (&profile);
+     }
+ 
+-  return ptyxis_profile_new (profile_uuid);
++  /* Do not bring back profiles that no longer exist, use the default. */
++  return ptyxis_application_dup_default_profile (self);
+ }
+ 
+ gboolean
+@@ -1829,8 +1846,9 @@ ptyxis_application_process_exited_cb (PtyxisIpcProcess *process,
+   g_assert (PTYXIS_IPC_IS_PROCESS (process));
+   g_assert (G_IS_TASK (task));
+ 
+-  g_hash_table_remove (PTYXIS_APPLICATION_DEFAULT->exited,
+-                       g_dbus_proxy_get_object_path (G_DBUS_PROXY (process)));
++  if (PTYXIS_APPLICATION_DEFAULT->exited != NULL)
++    g_hash_table_remove (PTYXIS_APPLICATION_DEFAULT->exited,
++                         g_dbus_proxy_get_object_path (G_DBUS_PROXY (process)));
+ 
+   wait_complete (task, exit_status, 0, NULL);
+ }
+@@ -1843,8 +1861,9 @@ ptyxis_application_process_signaled_cb (PtyxisIpcProcess *process,
+   g_assert (PTYXIS_IPC_IS_PROCESS (process));
+   g_assert (G_IS_TASK (task));
+ 
+-  g_hash_table_remove (PTYXIS_APPLICATION_DEFAULT->exited,
+-                       g_dbus_proxy_get_object_path (G_DBUS_PROXY (process)));
++  if (PTYXIS_APPLICATION_DEFAULT->exited != NULL)
++    g_hash_table_remove (PTYXIS_APPLICATION_DEFAULT->exited,
++                         g_dbus_proxy_get_object_path (G_DBUS_PROXY (process)));
+ 
+   wait_complete (task, 0, term_sig, NULL);
+ }
+diff --git a/src/ptyxis-palette.c b/src/ptyxis-palette.c
+index 7743e98..95df069 100644
+--- a/src/ptyxis-palette.c
++++ b/src/ptyxis-palette.c
+@@ -310,7 +310,7 @@ ptyxis_palette_load_face (const char         *path,
+   if (!ptyxis_palette_load_color (path, &face->cursor_bg, key_file, scheme, "CursorBackground", NULL))
+     ptyxis_palette_load_color (path, &face->cursor_bg, key_file, scheme, "Cursor", NULL);
+ 
+-  ptyxis_palette_load_color (path, &face->cursor_fg, key_file, scheme, "CursorForeround", NULL);
++  ptyxis_palette_load_color (path, &face->cursor_fg, key_file, scheme, "CursorForeground", NULL);
+ 
+   if (FALSE ||
+       !ptyxis_palette_load_color (path, &face->foreground, key_file, scheme, "Foreground", error) ||
+diff --git a/src/ptyxis-session.c b/src/ptyxis-session.c
+index 68b5076..8887b2d 100644
+--- a/src/ptyxis-session.c
++++ b/src/ptyxis-session.c
+@@ -105,8 +105,16 @@ ptyxis_session_save (PtyxisApplication *app)
+                   cwd = ptyxis_terminal_dup_current_directory_uri (terminal);
+                   zoom = ptyxis_tab_get_zoom (tab);
+ 
++                  /* A restored tab that was never looked at has not spawned
++                   * yet, so it has no directory or title of its own. Keep the
++                   * ones it was restored with.
++                   */
++                  if (cwd == NULL)
++                    cwd = ptyxis_tab_dup_previous_working_directory_uri (tab);
++
+                   G_GNUC_BEGIN_IGNORE_DEPRECATIONS
+-                  window_title = vte_terminal_get_window_title (VTE_TERMINAL (terminal));
++                  if (!(window_title = vte_terminal_get_window_title (VTE_TERMINAL (terminal))))
++                    window_title = ptyxis_tab_get_initial_title (tab);
+                   G_GNUC_END_IGNORE_DEPRECATIONS
+ 
+                   if (container != NULL)
+@@ -264,7 +272,7 @@ ptyxis_session_restore (PtyxisApplication *app,
+           if (zoom != PTYXIS_ZOOM_LEVEL_DEFAULT)
+             ptyxis_tab_set_zoom (the_tab, zoom);
+ 
+-          ptyxis_window_add_tab (the_window, the_tab);
++          ptyxis_window_add_tab_at_end (the_window, the_tab);
+           ptyxis_window_set_tab_pinned (the_window, the_tab, pinned);
+ 
+           if (is_active)
+@@ -284,7 +292,7 @@ ptyxis_session_restore (PtyxisApplication *app,
+                */
+               the_profile = ptyxis_application_dup_default_profile (app);
+               the_tab = ptyxis_tab_new (the_profile);
+-              ptyxis_window_add_tab (the_window, the_tab);
++              ptyxis_window_add_tab_at_end (the_window, the_tab);
+ 
+               if (!active_tab)
+                 active_tab = the_tab;
+diff --git a/src/ptyxis-tab.c b/src/ptyxis-tab.c
+index 96de5b1..90cb184 100644
+--- a/src/ptyxis-tab.c
++++ b/src/ptyxis-tab.c
+@@ -130,7 +130,7 @@ static double zoom_font_scales[] = {
+   1.0 * 1.2 * 1.2 * 1.2 * 1.2,
+   1.0 * 1.2 * 1.2 * 1.2 * 1.2 * 1.2,
+   1.0 * 1.2 * 1.2 * 1.2 * 1.2 * 1.2 * 1.2,
+-  1.0 * 1.2 * 1.2 * 1.2 * 1.2 * 1.2 * 1.2 * 1,2,
++  1.0 * 1.2 * 1.2 * 1.2 * 1.2 * 1.2 * 1.2 * 1.2,
+ };
+ 
+ static gboolean
+@@ -1578,7 +1578,7 @@ ptyxis_tab_force_quit (PtyxisTab *self)
+   /* In case this was not enough for the process to actually exit, we setup
+    * a short timer to send SIGKILL afterwards.
+    */
+-  g_timeout_add_full (G_PRIORITY_LOW,
++  g_timeout_add_full (G_PRIORITY_HIGH,
+                       50,
+                       ptyxis_tab_force_quit_in_idle,
+                       g_object_ref (self),
+@@ -2009,3 +2009,19 @@ _ptyxis_tab_ignore_snapshot (PtyxisTab *self)
+ 
+   self->ignore_snapshot = TRUE;
+ }
++
++char *
++ptyxis_tab_dup_previous_working_directory_uri (PtyxisTab *self)
++{
++  g_return_val_if_fail (PTYXIS_IS_TAB (self), NULL);
++
++  return g_strdup (self->previous_working_directory_uri);
++}
++
++const char *
++ptyxis_tab_get_initial_title (PtyxisTab *self)
++{
++  g_return_val_if_fail (PTYXIS_IS_TAB (self), NULL);
++
++  return self->initial_title;
++}
+diff --git a/src/ptyxis-tab.h b/src/ptyxis-tab.h
+index 27b8ef7..6e9480e 100644
+--- a/src/ptyxis-tab.h
++++ b/src/ptyxis-tab.h
+@@ -111,4 +111,7 @@ void                ptyxis_tab_open_uri                           (PtyxisTab
+                                                                    const char           *uri);
+ char               *ptyxis_tab_query_working_directory_from_agent (PtyxisTab            *self);
+ 
++char                    *ptyxis_tab_dup_previous_working_directory_uri (PtyxisTab *self);
++const char              *ptyxis_tab_get_initial_title                  (PtyxisTab *self);
++
+ G_END_DECLS
+diff --git a/src/ptyxis-terminal.c b/src/ptyxis-terminal.c
+index 9d6d73d..8c250a0 100644
+--- a/src/ptyxis-terminal.c
++++ b/src/ptyxis-terminal.c
+@@ -48,6 +48,8 @@
+ #define TEXT_X_MOZ_URL                      "text/x-moz-url"
+ #define TEXT_URI_LIST                       "text/uri-list"
+ 
++#define FILE_ATTRIBUTE_HOST_PATH "xattr::document-portal.host-path"
++
+ struct _PtyxisTerminal
+ {
+   VteTerminal        parent_instance;
+@@ -486,6 +488,59 @@ text_uri_list_free (TextUriList *uri_list)
+ 
+ G_DEFINE_AUTOPTR_CLEANUP_FUNC (TextUriList, text_uri_list_free)
+ 
++static gboolean
++file_is_from_document_portal (GFile *file)
++{
++#ifdef G_OS_UNIX
++  static char *docportal;
++
++  if G_UNLIKELY (docportal == NULL)
++    docportal = g_strdup_printf ("%s/doc/", g_get_user_runtime_dir ());
++
++  if (g_file_is_native (file))
++    {
++      const char *path = g_file_peek_path (file);
++
++      if (g_str_has_prefix (path, docportal))
++        return TRUE;
++    }
++#endif
++
++  return FALSE;
++}
++
++static char *
++ptyxis_terminal_get_portal_host_path (GFile *file)
++{
++  g_autoptr(GFileInfo) info = NULL;
++
++  g_return_val_if_fail (G_IS_FILE (file), NULL);
++
++  if ((info = g_file_query_info (file,
++                                 FILE_ATTRIBUTE_HOST_PATH,
++                                 G_FILE_QUERY_INFO_NONE,
++                                 NULL, NULL)))
++    {
++      const char *host_path;
++
++      if ((host_path = g_file_info_get_attribute_string (info, FILE_ATTRIBUTE_HOST_PATH)))
++        {
++          g_autofree gchar *fs_path = NULL;
++          gsize len = strlen (host_path);
++
++          /* Early portal versions added a "\x00" suffix, trim it if present */
++          if (len > 4 && g_strcmp0 (&host_path[len-4], "\\x00") == 0)
++              fs_path = g_strndup (host_path, len - 4);
++          else
++              fs_path = g_strdup (host_path);
++
++          return g_filename_display_name (fs_path);
++        }
++    }
++
++  return NULL;
++}
++
+ static void
+ ptyxis_terminal_drop_file_list (PtyxisTerminal *self,
+                                 const GList    *files)
+@@ -499,9 +554,18 @@ ptyxis_terminal_drop_file_list (PtyxisTerminal *self,
+ 
+   for (const GList *iter = files; iter; iter = iter->next)
+     {
++      g_autofree char *host_path = NULL;
+       GFile *file = G_FILE (iter->data);
+ 
+-      if (g_file_is_native (file))
++      if (file_is_from_document_portal (file) &&
++          (host_path = ptyxis_terminal_get_portal_host_path (file)))
++        {
++          g_autofree char *quoted = g_shell_quote (host_path);
++
++          g_string_append (string, quoted);
++          g_string_append_c (string, ' ');
++        }
++      else if (g_file_is_native (file))
+         {
+           g_autofree char *quoted = g_shell_quote (g_file_peek_path (file));
+ 
+@@ -1002,6 +1066,14 @@ ptyxis_terminal_rewrite_snapshot (GtkWidget   *widget,
+           g_ptr_array_add (children, node);
+         }
+     }
++  else if (gsk_render_node_get_node_type (root) == GSK_COLOR_NODE)
++    {
++      /* Only a background: an empty terminal in the frame where the cursor
++       * is blinked off. Drop it for the same reason as above, otherwise a
++       * transparent window flashes opaque with every blink.
++       */
++      return;
++    }
+ 
+   if (children->len > 0)
+     {
+diff --git a/src/ptyxis-user-palettes.c b/src/ptyxis-user-palettes.c
+index 34309ae..60c0414 100644
+--- a/src/ptyxis-user-palettes.c
++++ b/src/ptyxis-user-palettes.c
+@@ -215,11 +215,18 @@ ptyxis_user_palettes_monitor_changed_cb (PtyxisUserPalettes *self,
+                                          GFileMonitorEvent   event_type,
+                                          GFileMonitor       *monitor)
+ {
++  g_autofree char *name = NULL;
++
+   g_assert (PTYXIS_IS_USER_PALETTES (self));
+   g_assert (G_IS_FILE (file));
+   g_assert (!other_file || G_IS_FILE (other_file));
+   g_assert (G_IS_FILE_MONITOR (monitor));
+ 
++  name = g_file_get_basename (file);
++
++  if (!g_str_has_suffix (name, ".palette"))
++    return;
++
+   if (event_type == G_FILE_MONITOR_EVENT_DELETED)
+     ptyxis_user_palettes_remove (self, g_file_peek_path (file));
+   else if (event_type == G_FILE_MONITOR_EVENT_CREATED ||
+diff --git a/src/ptyxis-window-dressing.c b/src/ptyxis-window-dressing.c
+index a27e443..e3721af 100644
+--- a/src/ptyxis-window-dressing.c
++++ b/src/ptyxis-window-dressing.c
+@@ -115,6 +115,9 @@ ptyxis_window_dressing_update (PtyxisWindowDressing *self)
+       g_string_append_printf (string,
+                               "window.%s { color: %s; background-color: alpha(%s, %s); }\n",
+                               self->css_class, fg, bg, window_alpha_str);
++      g_string_append_printf (string,
++                              "window.%s.fullscreen { background-color: %s; }\n",
++                              self->css_class, bg);
+       g_string_append_printf (string,
+                               "window.%s .window-contents popover > contents { color: %s; background-color: alpha(%s, %s); }\n",
+                               self->css_class, titlebar_fg, titlebar_bg, popover_alpha_str);
+diff --git a/src/ptyxis-window.c b/src/ptyxis-window.c
+index 69cad1a..f0902e9 100644
+--- a/src/ptyxis-window.c
++++ b/src/ptyxis-window.c
+@@ -78,6 +78,7 @@ struct _PtyxisWindow
+   guint                  single_terminal_mode : 1;
+   guint                  is_maximized : 1;
+   guint                  is_fullscreen : 1;
++  guint                  in_close_request : 1;
+   guint                  reset_nonvisible_from_size_allocate : 1;
+ };
+ 
+@@ -370,7 +371,8 @@ update_visible_and_maybe_close (PtyxisWindow *self)
+ 
+   if (n_pages == 0 && !adw_tab_view_get_is_transferring_page (self->tab_view))
+     {
+-      ptyxis_application_save_session (PTYXIS_APPLICATION_DEFAULT);
++      if (!self->in_close_request)
++        ptyxis_application_save_session (PTYXIS_APPLICATION_DEFAULT);
+       gtk_window_destroy (GTK_WINDOW (self));
+       return;
+     }
+@@ -1089,6 +1091,14 @@ ptyxis_window_toplevel_state_changed_cb (PtyxisWindow *self,
+   if (!self->is_fullscreen && is_fullscreen)
+     ptyxis_fullscreen_box_reveal (self->fullscreen_box);
+ 
++  /* Wayland compositors never show anything through a fullscreen window, so
++   * a transparent one would be black. Let CSS use an opaque background.
++   */
++  if (is_fullscreen)
++    gtk_widget_add_css_class (GTK_WIDGET (self), "fullscreen");
++  else
++    gtk_widget_remove_css_class (GTK_WIDGET (self), "fullscreen");
++
+   self->is_fullscreen = is_fullscreen;
+   self->is_maximized = is_maximized;
+ }
+@@ -1234,10 +1244,10 @@ ptyxis_window_close_request_cb (GObject      *object,
+   g_assert (G_IS_ASYNC_RESULT (result));
+   g_assert (PTYXIS_IS_WINDOW (self));
+ 
+-  if (!_ptyxis_close_dialog_run_finish (result, &error))
+-    return;
++  if (_ptyxis_close_dialog_run_finish (result, &error))
++    gtk_window_destroy (GTK_WINDOW (self));
+ 
+-  gtk_window_destroy (GTK_WINDOW (self));
++  self->in_close_request = FALSE;
+ }
+ 
+ static gboolean
+@@ -1273,6 +1283,8 @@ ptyxis_window_close_request (GtkWindow *window)
+   tabs = g_ptr_array_new_with_free_func (g_object_unref);
+   n_pages = adw_tab_view_get_n_pages (self->tab_view);
+ 
++  self->in_close_request = TRUE;
++
+   for (guint i = n_pages; i > 0; i--)
+     {
+       AdwTabPage *page = adw_tab_view_get_nth_page (self->tab_view, i - 1);
+@@ -1285,7 +1297,10 @@ ptyxis_window_close_request (GtkWindow *window)
+     }
+ 
+   if (tabs->len == 0)
+-    return GDK_EVENT_PROPAGATE;
++    {
++      self->in_close_request = FALSE;
++      return GDK_EVENT_PROPAGATE;
++    }
+ 
+   _ptyxis_close_dialog_run_async (GTK_WINDOW (self),
+                                    tabs,
+@@ -1627,6 +1642,8 @@ ptyxis_window_dispose (GObject *object)
+ 
+   self->disposed = TRUE;
+ 
++  g_action_map_remove_action (G_ACTION_MAP (self), "interface-style");
++
+   gtk_widget_dispose_template (GTK_WIDGET (self), PTYXIS_TYPE_WINDOW);
+ 
+   g_signal_group_set_target (self->active_tab_signals, NULL);
+@@ -2236,3 +2253,19 @@ ptyxis_window_is_animating (PtyxisWindow *self)
+ 
+   return self->tab_overview_animating;
+ }
++
++void
++ptyxis_window_add_tab_at_end (PtyxisWindow *self,
++                              PtyxisTab    *tab)
++{
++  g_return_if_fail (PTYXIS_IS_WINDOW (self));
++  g_return_if_fail (PTYXIS_IS_TAB (tab));
++
++  adw_tab_view_insert (self->tab_view,
++                       GTK_WIDGET (tab),
++                       adw_tab_view_get_n_pages (self->tab_view));
++
++  /* Resize if we are going from 1->2 tabs */
++  if (adw_tab_view_get_n_pages (self->tab_view) == 2)
++    gtk_window_set_default_size (GTK_WINDOW (self), -1, -1);
++}
+diff --git a/src/ptyxis-window.h b/src/ptyxis-window.h
+index fe24837..f742d47 100644
+--- a/src/ptyxis-window.h
++++ b/src/ptyxis-window.h
+@@ -58,4 +58,7 @@ void           ptyxis_window_set_tab_pinned      (PtyxisWindow       *self,
+                                                   PtyxisTab          *tab,
+                                                   gboolean            pinned);
+ 
++void              ptyxis_window_add_tab_at_end      (PtyxisWindow *self,
++                                                     PtyxisTab    *tab);
++
+ G_END_DECLS

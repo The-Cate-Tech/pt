@@ -3,3 +3,10 @@
 0003-Pt-credits-About-dialog-desktop-comment-and-AppStrea.patch
 0004-Pt-icon-install-the-Pt-artwork-and-fixed-size-PNGs.patch
 0005-Phosphor-palettes-built-in-Phosphor-Modern-by-defaul.patch
+0006-AppImage-support-find-the-bundled-agent-give-childre.patch
+0007-X11-window-class-use-Pt-s-app-ID-not-ptyxis.patch
+0008-Backport-upstream-bug-fixes-from-Ptyxis-48-to-50.patch
+0009-Fix-folder-names-missing-user-sessions-and-what-prog.patch
+0010-Fix-the-first-start-private-folders-and-unreadable-b.patch
+0011-Add-paste-protection-secret-hiding-GPU-status-and-th.patch
+0012-Pt-0.2.0-release-notes-and-translatable-files.patch

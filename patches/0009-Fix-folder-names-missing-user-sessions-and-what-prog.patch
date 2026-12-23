@@ -1,0 +1,282 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Dennis Godowsky <328848235+The-Cate-Tech@users.noreply.github.com>
+Date: Wed, 23 Dec 2026 04:34:55 -0500
+Subject: [PATCH 09/12] Fix folder names, missing user sessions, and what
+ programs can put in titles
+
+- --working-directory escapes the path. A folder called "50% done" or
+  "C# notes" was pasted into a URI as it stood and opened somewhere else.
+  Names containing a colon are folders, not URI schemes. Phosphor Files and
+  Convert start Pt this way.
+- --working-directory on its own opens a window there. It used to be ignored
+  unless --new-window or --tab was given too.
+- Tabs start on systems without a systemd user session. Pt checks once that a
+  scope can really be started and otherwise starts the shell directly, instead
+  of failing every tab with "Failed to start transient scope unit".
+- Scopes are named pt-term-spawn-*, so Pt's tabs are not listed as Ptyxis in
+  systemd-cgls, systemd-oomd reports and logs.
+- Titles set by programs lose control characters and the invisible Unicode
+  characters that reverse or hide text, and are capped at 256 characters.
+- The saved session (titles and folders) is readable only by its owner.
+- --help examples and --version name Pt, and a bad -x command's error ends in a
+  newline.
+
+Assisted-by: Claude (Anthropic)
+---
+ agent/ptyxis-run-context.c          | 30 +++++++++++++-
+ src/main.c                          |  3 +-
+ src/org.gnome.Ptyxis.gschema.xml.in |  2 +-
+ src/ptyxis-application.c            | 63 +++++++++++++++++++----------
+ src/ptyxis-tab.c                    | 34 +++++++++++++++-
+ 5 files changed, 105 insertions(+), 27 deletions(-)
+
+diff --git a/agent/ptyxis-run-context.c b/agent/ptyxis-run-context.c
+index b10ab82..01bbf5e 100644
+--- a/agent/ptyxis-run-context.c
++++ b/agent/ptyxis-run-context.c
+@@ -1079,6 +1079,32 @@ ptyxis_run_context_create_stdio_stream (PtyxisRunContext  *self,
+                                            error);
+ }
+ 
++/* Having systemd-run installed does not mean a user manager is there to answer
++ * it: containers, some minimal systems and `su` sessions have the program but
++ * no user session, and every tab then died with "Failed to start transient
++ * scope unit". Ask once, with the options the tabs will use, and start shells
++ * directly when it does not work.
++ */
++static gboolean
++can_start_scope (const char *systemd_run)
++{
++  const char * const argv[] = {
++    systemd_run, "--user", "--scope", "--collect", "--quiet", "--same-dir", "true", NULL
++  };
++  int wait_status = -1;
++
++  if (!g_spawn_sync (NULL,
++                     (char **)argv,
++                     NULL,
++                     G_SPAWN_STDOUT_TO_DEV_NULL | G_SPAWN_STDERR_TO_DEV_NULL,
++                     NULL, NULL, NULL, NULL,
++                     &wait_status,
++                     NULL))
++    return FALSE;
++
++  return wait_status == 0;
++}
++
+ static gboolean
+ has_systemd (void)
+ {
+@@ -1111,7 +1137,7 @@ has_systemd (void)
+           /* We require systemd-run 240 for --same-dir/--working-directory but also
+            * because it doesn't seem to work at all on CentOS 7 which is 219.
+            */
+-          has_systemd = systemd_version >= 240;
++          has_systemd = systemd_version >= 240 && can_start_scope (path);
+         }
+ 
+       initialized = TRUE;
+@@ -1148,7 +1174,7 @@ ptyxis_run_context_push_scope_cb (PtyxisRunContext    *self,
+       ptyxis_run_context_append_argv (self, "--collect");
+       ptyxis_run_context_append_argv (self, "--quiet");
+       ptyxis_run_context_append_argv (self, "--same-dir");
+-      ptyxis_run_context_append_formatted (self, "--unit=ptyxis-spawn-%s.scope", uuid);
++      ptyxis_run_context_append_formatted (self, "--unit=pt-term-spawn-%s.scope", uuid);
+     }
+ 
+   ptyxis_run_context_append_args (self, argv);
+diff --git a/src/main.c b/src/main.c
+index 14e0801..bc8fce6 100644
+--- a/src/main.c
++++ b/src/main.c
+@@ -111,7 +111,8 @@ check_early_opts (int        *argc,
+                   VTE_MAJOR_VERSION, VTE_MINOR_VERSION, VTE_MICRO_VERSION);
+ 
+       g_print ("\n\
+-Copyright 2020-2024 Christian Hergert, et al.\n\
++Pt: Copyright 2026 Dennis Godowsky, a.k.a. Cate-Tech\n\
++Based on Ptyxis: Copyright 2020-2024 Christian Hergert, et al.\n\
+ This is free software; see the source for copying conditions. There is NO\n\
+ warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\n\
+ ");
+diff --git a/src/org.gnome.Ptyxis.gschema.xml.in b/src/org.gnome.Ptyxis.gschema.xml.in
+index 1394161..6454f8a 100644
+--- a/src/org.gnome.Ptyxis.gschema.xml.in
++++ b/src/org.gnome.Ptyxis.gschema.xml.in
+@@ -17,7 +17,7 @@
+ 
+   SPDX-License-Identifier: GPL-3.0-or-later
+ -->
+-<schemalist gettext-domain="ptyxis">
++<schemalist gettext-domain="pt-term">
+ 
+   <enum id="@APP_SCHEMA_ID@.CjkAmbiguousWidth">
+     <value nick="narrow" value="1"/>
+diff --git a/src/ptyxis-application.c b/src/ptyxis-application.c
+index 7d5caae..f31a942 100644
+--- a/src/ptyxis-application.c
++++ b/src/ptyxis-application.c
+@@ -355,6 +355,29 @@ ptyxis_application_apply_default_size (PtyxisApplication *self,
+   vte_terminal_set_size (VTE_TERMINAL (terminal), columns, rows);
+ }
+ 
++/* Turn what was typed after --working-directory into a URI.
++ *
++ * The path must be escaped: a folder called "50% done" or "C# notes" is not a
++ * valid URI as it stands and would open somewhere else. A name with a colon in
++ * it, such as "notes:2026", is a folder and not a URI scheme.
++ */
++static char *
++pt_working_directory_to_uri (const char *directory,
++                             const char *cwd)
++{
++  g_autoptr(GFile) file = NULL;
++
++  if (strstr (directory, "://") != NULL && g_uri_peek_scheme (directory) != NULL)
++    return g_strdup (directory);
++
++  if (g_path_is_absolute (directory))
++    file = g_file_new_for_path (directory);
++  else
++    file = g_file_new_build_filename (ptyxis_str_empty0 (cwd) ? g_get_home_dir () : cwd, directory, NULL);
++
++  return g_file_get_uri (file);
++}
++
+ static int
+ ptyxis_application_command_line (GApplication            *app,
+                                  GApplicationCommandLine *cmdline)
+@@ -417,20 +440,18 @@ ptyxis_application_command_line (GApplication            *app,
+     working_directory = g_strdup (cwd);
+ 
+   if (working_directory != NULL)
+-    {
+-      if (g_uri_peek_scheme (working_directory) != NULL)
+-        cwd_uri = g_strdup (working_directory);
+-      else if (!g_path_is_absolute (working_directory))
+-        {
+-          const char *base = ptyxis_str_empty0 (cwd) ? g_get_home_dir () : cwd;
+-          g_autofree char *path = g_build_filename (base, working_directory, NULL);
+-          g_autoptr(GFile) canonicalize = g_file_new_for_path (path);
++    cwd_uri = pt_working_directory_to_uri (working_directory, cwd);
+ 
+-          if (canonicalize != NULL)
+-            cwd_uri = g_file_get_uri (canonicalize);
+-        }
+-      else
+-        cwd_uri = g_strdup_printf ("file://%s", working_directory);
++  /* A directory on its own means "open it": without this it was ignored
++   * unless --new-window or --tab was given too.
++   */
++  if (g_variant_dict_contains (dict, "working-directory") &&
++      !new_tab && new_tab_with_profile == NULL && !new_window &&
++      !g_variant_dict_contains (dict, "execute") &&
++      !g_variant_dict_contains (dict, "preferences"))
++    {
++      new_window = TRUE;
++      g_variant_dict_insert (dict, "new-window", "b", TRUE);
+     }
+ 
+   /* First restore our session state so it won't be lost when closing the
+@@ -451,9 +472,8 @@ ptyxis_application_command_line (GApplication            *app,
+ 
+       if (!g_shell_parse_argv (command, &argc, &argv, &error))
+         {
+-          g_application_command_line_printerr (cmdline,
+-                                               _("Cannot parse command: %s"),
+-                                               error->message);
++          g_autofree char *message = g_strdup_printf (_("Cannot parse command: %s"), error->message);
++          g_application_command_line_printerr (cmdline, "%s\n", message);
+           return EXIT_FAILURE;
+         }
+ 
+@@ -1060,16 +1080,16 @@ ptyxis_application_init (PtyxisApplication *self)
+   g_string_append_c (summary, '\n');
+   g_string_append_c (summary, '\n');
+   g_string_append_printf (summary, "  %s\n", _("Run Separate Instance"));
+-  g_string_append (summary, "    ptyxis -s\n");
++  g_string_append (summary, "    pt-term -s\n");
+ 
+   g_string_append_c (summary, '\n');
+   g_string_append_printf (summary, "  %s\n", _("Open Preferences"));
+-  g_string_append (summary, "    ptyxis --preferences\n");
++  g_string_append (summary, "    pt-term --preferences\n");
+ 
+   g_string_append_c (summary, '\n');
+   g_string_append_printf (summary, "  %s\n", _("Run Custom Command in New Window"));
+-  g_string_append (summary, "    ptyxis -x \"bash -c 'sleep 3'\"\n");
+-  g_string_append (summary, "    ptyxis -- bash -c 'sleep 3'");
++  g_string_append (summary, "    pt-term -x \"bash -c 'sleep 3'\"\n");
++  g_string_append (summary, "    pt-term -- bash -c 'sleep 3'");
+ 
+   g_application_set_option_context_parameter_string (G_APPLICATION (self), _("[-- COMMAND ARGUMENTS]"));
+   g_application_add_main_option_entries (G_APPLICATION (self), main_entries);
+@@ -2084,7 +2104,8 @@ ptyxis_application_save_session (PtyxisApplication *self)
+                                            bytes,
+                                            NULL,
+                                            FALSE,
+-                                           G_FILE_CREATE_REPLACE_DESTINATION,
++                                           /* Titles and folders are private. */
++                                           G_FILE_CREATE_REPLACE_DESTINATION | G_FILE_CREATE_PRIVATE,
+                                            NULL,
+                                            ptyxis_application_save_session_cb,
+                                            g_object_ref (self));
+diff --git a/src/ptyxis-tab.c b/src/ptyxis-tab.c
+index 90cb184..e9f1078 100644
+--- a/src/ptyxis-tab.c
++++ b/src/ptyxis-tab.c
+@@ -1303,6 +1303,36 @@ ptyxis_tab_set_title_prefix (PtyxisTab *self,
+     }
+ }
+ 
++/* Programs choose this text, including ones on remote machines and files shown
++ * with cat. Drop control characters and the invisible Unicode characters that
++ * can reverse or hide part of a title, and keep it to a sane length, so it
++ * cannot pass itself off as something else in the tab, the window or the shell.
++ */
++static void
++pt_append_untrusted_title (GString    *gstr,
++                           const char *title)
++{
++  guint n_chars = 0;
++
++  for (const char *c = title; *c != 0 && n_chars < 256; c = g_utf8_next_char (c))
++    {
++      gunichar ch = g_utf8_get_char (c);
++      GUnicodeType type = g_unichar_type (ch);
++
++      if (type == G_UNICODE_CONTROL ||
++          type == G_UNICODE_LINE_SEPARATOR ||
++          type == G_UNICODE_PARAGRAPH_SEPARATOR ||
++          ch == 0x200B || ch == 0xFEFF ||       /* no width at all */
++          ch == 0x200E || ch == 0x200F ||       /* LRM, RLM */
++          (ch >= 0x202A && ch <= 0x202E) ||     /* embeddings and overrides */
++          (ch >= 0x2060 && ch <= 0x2069))       /* joiners, invisible operators, isolates */
++        continue;
++
++      g_string_append_unichar (gstr, ch);
++      n_chars++;
++    }
++}
++
+ char *
+ ptyxis_tab_dup_title (PtyxisTab *self)
+ {
+@@ -1318,7 +1348,7 @@ ptyxis_tab_dup_title (PtyxisTab *self)
+   G_GNUC_END_IGNORE_DEPRECATIONS
+ 
+   if (window_title && window_title[0])
+-    g_string_append (gstr, window_title);
++    pt_append_untrusted_title (gstr, window_title);
+   else if (self->command != NULL && self->command[0] != NULL)
+     g_string_append (gstr, self->command[0]);
+   else if (self->initial_title != NULL)
+@@ -1372,7 +1402,7 @@ ptyxis_tab_dup_subtitle (PtyxisTab *self)
+   if (current_directory_uri != NULL && current_directory_uri[0] != 0)
+     return ptyxis_tab_collapse_uri (current_directory_uri);
+ 
+-  return NULL;
++  return g_strdup ("");
+ }
+ 
+ char *

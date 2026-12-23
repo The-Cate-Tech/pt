@@ -72,3 +72,64 @@ bus to start Pt instead of running the binary. The bus (dbus-broker on Rocky) on
 Fix: `busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus ReloadConfig`,
 or log out and in. Lesson: test the launch path the user takes (the icon), not just the
 binary. Phase 2's smoke test will launch through D-Bus.
+
+## AppImage (2026-12-17)
+
+**What changed:** patch 0006, plus `packaging/appimage/` and a release workflow. A version
+tag now builds an AppImage on GitHub and publishes it.
+
+**Why the patch was needed:** an AppImage is a whole folder of Pt and its libraries,
+mounted somewhere new each time it runs. Two things in Ptyxis assumed a fixed install:
+- the agent's path was baked in at build time (`/usr/libexec/...`), so the patch now finds
+  it next to the running binary;
+- whatever environment Pt runs in, its shells inherit. The AppImage launcher must point
+  GTK at the bundle, but your shell must see your real system. The launcher records
+  what it changed, and the agent puts the host values back for every program it starts.
+
+**What to read:** `packaging/appimage/AppRun` (about 60 lines, each variable explained), then
+`agent/pt-appimage.c` in patch 0006, which undoes exactly what AppRun did.
+
+**Ideas worth being able to explain in an interview:**
+- *Why build on the oldest distro:* glibc is backward compatible only. A binary built
+  against glibc 2.39 runs on 2.39 and newer, never older.
+- *Environment hygiene:* a terminal is a launcher for everything else, so any variable it
+  leaks becomes everyone's problem.
+- *Supply chain:* the AppImage tools publish rolling builds only, so the build pins them
+  by checksum and refuses a changed tool until it is reviewed.
+
+**What could go wrong:**
+- A host without a dconf service (minimal KDE setups) won't save settings.
+- GNOME Wayland shows a generic dock icon for an AppImage that hasn't been integrated
+  (README has the fix).
+- Built and tested 2026-12-17 (approved by the owner). The tests caught three real bugs
+  before any user did:
+  1. linuxdeploy didn't set the agent's library path, so tabs failed to open. Fix: set
+     `$ORIGIN/../lib` at link time, and have the build refuse a binary without it.
+  2. `libfribidi` wasn't bundled (it's on linuxdeploy's exclude list). The first tests
+     missed it because ImageMagick, installed to take screenshots, pulled it in. Fix:
+     bundle it, and test on *bare* images against an explicit list of host libraries.
+  3. The X11 window class was "ptyxis", so Pt was grouped with Ptyxis (patch 0007).
+- Lesson: a test environment that installs extra packages can hide missing dependencies.
+  Test against what users are guaranteed to have, not what the test happened to install.
+
+## 0.2.0: features, fixes and packages
+
+**What changed:** three features and about twenty fixes, in patches 0008 to 0012.
+
+**What to read, in this order:**
+1. `src/pt-checks.c`: no windows, no GTK, only text in and an answer out. That is why it can
+   be tested in milliseconds (`src/pt-tests.c`). Keep decisions apart from drawing.
+2. `src/pt-paste.c`: asks a question and waits for the answer without freezing the window.
+3. `src/pt-secrets.c`: the hard one. The comments say what VTE does not tell us.
+
+**Bugs worth understanding:**
+- *A path is not a web address.* `50% done` pasted into `file:///…` means something else,
+  because `%` starts a code there. Text that moves into another format has to be escaped.
+- *A test can be right by luck.* The first version of Hide Secrets passed on a fresh window
+  and failed after `clear`, because it assumed VTE counts rows from the top of the view. It
+  was found by trying to break it: wide characters, tabs, a full scrollback.
+- *Release builds are not test builds.* The tests refused to run in the RPM, because release
+  builds turn off the check function they are made of.
+
+**Fail safe:** when Pt cannot tell where a secret is, it covers everything. When a guard is
+unsure, it should do the safe thing, not the convenient one.
