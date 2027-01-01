@@ -80,15 +80,9 @@ ninja -C _build uninstall
 glib-compile-schemas ~/.local/share/glib-2.0/schemas
 ```
 
-**Flatpak**, any distro:
-
-```
-flatpak install --user ./pt-0.2.2.flatpak
-```
-
-A terminal has to start programs on your system, so this Flatpak asks for the permission
-to do that. It is for easy installing, not for isolation. Pt inside it gets no network and
-no direct access to your files.
+There is no Flatpak for now. The suite's RPMs come first, then AppImages. Why, and what has to
+happen before Flatpaks return, is in the suite's
+[ROADMAP](https://github.com/The-Cate-Tech/phosphor-suite/blob/main/ROADMAP.md#packages).
 
 **Debian 13 and Arch:** recipes are in `packaging/`. `make deb` and `make arch` build a
 package in a container.
@@ -148,7 +142,7 @@ make test PREFIX=/usr
 sudo make install PREFIX=/usr
 ```
 
-Packages are built with `make tarballs`, `make rpm`, `make appimage` and `make flatpak`.
+Packages are built with `make tarballs`, `make rpm` and `make appimage`.
 The files land in `dist/`.
 
 After the first install, reload the session bus, or log out and in. Until then, the app
