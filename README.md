@@ -183,3 +183,5 @@ Test plan: [TESTING.md](TESTING.md).
 
 Pt is built with help from Claude (Anthropic). Commits carry an `Assisted-by:` trailer.
 Every decision is recorded in `ADR/` and reviewed by the maintainer, Dennis Godowsky.
+
+The policy for the whole suite: [AI-POLICY.md](AI-POLICY.md).

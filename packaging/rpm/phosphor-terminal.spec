@@ -32,10 +32,11 @@ Provides:       pt-term = %{version}-%{release}
 Obsoletes:      pt-term < 0.2.1
 
 %description
-Phosphor Terminal, Pt for short, is a terminal for Linux with first-class support for containers and the look
-of the Phosphor suite. It shows risky text before it is pasted, can cover
-passwords and tokens while you share your screen, and can show how busy your
-GPU is. It has no network code: no telemetry, no update checks.
+Phosphor Terminal, Pt for short, is a terminal for Linux with first-class
+support for containers and the look of the Phosphor suite. It shows risky text
+before it is pasted, can cover passwords and tokens while you share your
+screen, and can show how busy your GPU is. It has no network code: no
+telemetry, no update checks.
 
 Pt is by Dennis Godowsky, a.k.a. Cate-Tech, and is based on Ptyxis by
 Christian Hergert. The two can be installed side by side.
