@@ -78,7 +78,10 @@ echo "== libraries (linuxdeploy) and launcher"
 # your fonts. Everything else is bundled. linuxdeploy's default exclude list also
 # skips fribidi and com_err, which a desktop can't be assumed to have: bundle them.
 install -m 755 "$PKG/AppRun" "$APPDIR/AppRun"
-"$TOOLS/linuxdeploy" --appdir "$APPDIR" \
+# linuxdeploy's own strip is too old for Rocky 10's libraries (.relr.dyn), which come
+# stripped anyway. Pt's two programs are stripped here, with Rocky's.
+strip "$APPDIR/usr/bin/pt-term" "$APPDIR/usr/libexec/pt-term-agent"
+NO_STRIP=1 "$TOOLS/linuxdeploy" --appdir "$APPDIR" \
   -e "$APPDIR/usr/bin/pt-term" -e "$APPDIR/usr/libexec/pt-term-agent" \
   --library /usr/lib64/libfribidi.so.0 --library /usr/lib64/libcom_err.so.2 \
   --deploy-deps-only "$APPDIR/usr/lib/gio/modules" \
